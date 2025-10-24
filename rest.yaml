@@ -1,0 +1,33 @@
+query_openrouter:
+  url: "https://openrouter.ai/api/v1/chat/completions"
+  method: POST
+  headers:
+    Authorization: !secret OpenRouter
+    Content-Type: "application/json"
+  payload: >
+    {
+      "models": [
+        'meta-llama/llama-4-maverick:free',
+        'meta-llama/llama-3.3-70b-instruct:free',
+        'mistralai/mistral-7b-instruct:free'
+      ],
+      "messages": [
+        {
+          "role": "system",
+            "content": "You are an expert in pool chemistry. Answer truthfully to questions. Answer in plain markdown. Speak simply and to the point. Based on data from sensors, provide recommendations for improving water quality in a freshwater pool. Recommendations should be in the order in which they should be applied. Do not show recommendations for parameters close to optimal."
+        },
+        {
+          "role": "user",
+          "content": "pH: {{ states('sensor.water_ph') }}, EC: {{ states('sensor.water_ec') }} µS/cm, temperature: {{ states('sensor.water_temperature') }} °C, ORP: {{ states('sensor.water_orp')}} mV, Salinity: {{ states('sensor.water_salinity')}} ppm, TDS: {{ states('sensor.water_tds')}} ppm"
+        }
+      ],
+      'provider': {
+        'require_parameters': true,
+        'sort': 'throughput',
+        'allow_fallbacks': true,
+        'ignore': ['Chutes']
+      },
+      'response_format': {
+        'type': 'json_object'
+      }
+    }

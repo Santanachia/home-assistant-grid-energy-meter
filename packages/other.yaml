@@ -1,0 +1,36 @@
+alert:
+  # cesspool:
+  #   name: "Szambo"
+  #   message: "pełne"
+  #   entity_id: binary_sensor.szambo
+  #   repeat:
+  #     - 720
+  #   can_acknowledge: true
+  #   skip_first: true
+  #   notifiers:
+  #     - mobile_app_xiaomimi10
+
+  undervoltage:
+    name: "Baterie"
+    message: |-
+      {% set ns = namespace(below=[], unavailable=[]) %} {% for s in states.sensor
+        | selectattr('attributes.device_class', 'defined')
+        | selectattr('attributes.device_class', 'eq', 'battery')
+        | selectattr('attributes.friendly_name', 'ne', 'XiaomiMi10 Battery level')
+        | selectattr('attributes.friendly_name', 'ne', 'OnePlus Battery level') %}
+        {% if s.state == 'unavailable' %}
+          {% set ns.unavailable = ns.unavailable + [ s.name | replace(' Battery', '') ] %}
+        {% elif s.state | int(0) < 25 %}
+          {% set ns.below = ns.below + [ s.name | replace(' Battery', '') ] %}
+        {% endif %}
+      {% endfor %}
+      Rozładowane: {{ ns.below }}\n
+      Niedostępne: {{ ns.unavailable }}
+    entity_id: binary_sensor.niski_stan_baterii
+    repeat:
+      - 60
+    can_acknowledge: true
+    skip_first: true
+    notifiers:
+      - mobile_app_xiaomimi10
+

@@ -1,0 +1,46 @@
+version: 4
+mqtt:
+  base_topic: zigbee2mqtt
+  server: mqtt://core-mosquitto:1883
+  user: addons
+  password: Jae8OhYohJai8Beijiehah8wa6tei4faiv6vie7yie2uagie2shohthaPheree1X
+serial:
+  port: /dev/ttyUSB0
+  adapter: ember
+  baudrate: 115200
+  rtscts: false
+advanced:
+  log_level: info
+  channel: 25
+  network_key:
+    - 246
+    - 239
+    - 197
+    - 202
+    - 7
+    - 151
+    - 93
+    - 179
+    - 208
+    - 209
+    - 18
+    - 251
+    - 241
+    - 159
+    - 170
+    - 99
+  pan_id: 8716
+  ext_pan_id:
+    - 41
+    - 203
+    - 254
+    - 142
+    - 232
+    - 22
+    - 139
+    - 34
+frontend:
+  enabled: true
+  port: 8099
+homeassistant:
+  enabled: true

@@ -1,0 +1,32 @@
+secrets.yaml
+known_devices.yaml
+*.db
+*.db.bak
+*.db-*
+*.log
+*.log.*
+.storage/
+.cloud/
+deps/
+tts/
+*.pem
+*.pyc
+__pycache__/
+*.lock
+
+# Specific JSON files to ignore
+.sonoff.json
+tinytuya.json
+tuya-raw.json
+devices.json
+snapshot.json
+zigbee2mqtt/coordinator_backup.json
+zigbee2mqtt/state.json
+.cloud/acme_reg.json
+
+# Temporary files
+watchman_report.txt
+www/openrouter_response.txt
+
+custom_components/
+test/

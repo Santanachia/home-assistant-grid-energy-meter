@@ -1,0 +1,1301 @@
+- id: '1671263393584'
+  alias: Auto HVAC Salon
+  description: Automatycznie przełącza klimę
+  triggers:
+  - entity_id:
+    - sensor.avg_temp_salon
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 0
+    trigger: state
+  - entity_id:
+    - climate.klima_salon
+    attribute: temperature
+    trigger: state
+  conditions:
+  - condition: or
+    conditions:
+    - condition: and
+      conditions:
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: sensor.termometr_temperature
+          state: unavailable
+      - condition: numeric_state
+        entity_id: sensor.termometr_temperature
+        below: 15
+    - condition: and
+      conditions:
+      - condition: state
+        entity_id: sensor.termometr_temperature
+        state: unavailable
+      - condition: numeric_state
+        entity_id: weather.zaciszna
+        below: 15
+        attribute: temperature
+  actions:
+  - if:
+    - condition: numeric_state
+      entity_id: zone.home
+      above: 0
+    - condition: numeric_state
+      entity_id: sensor.avg_temp_salon
+      below: sensor.docelowa_temperatura_salon
+    then:
+    - if:
+      - condition: device
+        device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+        domain: climate
+        entity_id: 0fb58ba2c4be1d3d288f50f2be7e3a5f
+        type: is_hvac_mode
+        hvac_mode: 'off'
+      then:
+      - data:
+          hvac_mode: heat
+        target:
+          device_id: ec470091a5400f476a850cc838f968c3
+        action: climate.set_hvac_mode
+    - if:
+      - condition: template
+        value_template: '{{ states(''sensor.avg_temp_salon'') | float < states(''sensor.docelowa_temperatura_salon'')
+          | float - 1 }}'
+      - condition: state
+        entity_id: switch.klima_salon_quiet
+        state: 'on'
+      then:
+      - type: turn_off
+        device_id: ec470091a5400f476a850cc838f968c3
+        entity_id: switch.klima_salon_quiet
+        domain: switch
+      else:
+      - if:
+        - condition: state
+          entity_id: switch.klima_salon_quiet
+          state: 'off'
+        then:
+        - type: turn_on
+          device_id: ec470091a5400f476a850cc838f968c3
+          entity_id: switch.klima_salon_quiet
+          domain: switch
+    else:
+    - if:
+      - condition: device
+        device_id: ec470091a5400f476a850cc838f968c3
+        domain: climate
+        entity_id: f4afc5ba93372cd14abae9c66799dd2a
+        type: is_hvac_mode
+        hvac_mode: heat
+      then:
+      - data:
+          hvac_mode: 'off'
+        target:
+          device_id: ec470091a5400f476a850cc838f968c3
+        action: climate.set_hvac_mode
+    enabled: true
+  mode: single
+- id: '1671295337992'
+  alias: Auto HVAC Krystiana
+  description: Automatycznie przełącza klimę
+  triggers:
+  - entity_id:
+    - sensor.avg_temp_krystiana
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 0
+    trigger: state
+  - entity_id:
+    - climate.klima_krystiana
+    attribute: temperature
+    trigger: state
+  conditions:
+  - condition: or
+    conditions:
+    - condition: and
+      conditions:
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: sensor.termometr_temperature
+          state: unavailable
+      - condition: numeric_state
+        entity_id: sensor.termometr_temperature
+        below: 15
+    - condition: and
+      conditions:
+      - condition: state
+        entity_id: sensor.termometr_temperature
+        state: unavailable
+      - condition: numeric_state
+        entity_id: weather.zaciszna
+        below: 15
+        attribute: temperature
+  actions:
+  - if:
+    - condition: numeric_state
+      entity_id: zone.home
+      above: 0
+    - condition: numeric_state
+      entity_id: sensor.avg_temp_krystiana
+      below: sensor.docelowa_temperatura_krystiana
+    then:
+    - if:
+      - condition: device
+        device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+        domain: climate
+        entity_id: 9d2286ae0b93e3883cf4c7ee8f3a6316
+        type: is_hvac_mode
+        hvac_mode: 'off'
+      then:
+      - data:
+          hvac_mode: heat
+        target:
+          device_id: 8019f2daefd0efc64bb7cb5f40d749f4
+        action: climate.set_hvac_mode
+    - if:
+      - condition: template
+        value_template: '{{ states(''sensor.avg_temp_krystiana'') | float < states(''sensor.docelowa_temperatura_krystiana'')
+          | float - 1 }}'
+      - condition: state
+        entity_id: switch.klima_krystiana_quiet
+        state: 'on'
+      then:
+      - type: turn_off
+        device_id: 8019f2daefd0efc64bb7cb5f40d749f4
+        entity_id: switch.klima_krystiana_quiet
+        domain: switch
+      else:
+      - if:
+        - condition: state
+          entity_id: switch.klima_krystiana_quiet
+          state: 'off'
+        then:
+        - type: turn_on
+          device_id: 8019f2daefd0efc64bb7cb5f40d749f4
+          entity_id: switch.klima_krystiana_quiet
+          domain: switch
+    else:
+    - if:
+      - condition: device
+        device_id: 8019f2daefd0efc64bb7cb5f40d749f4
+        domain: climate
+        entity_id: 9d2286ae0b93e3883cf4c7ee8f3a6316
+        type: is_hvac_mode
+        hvac_mode: heat
+      then:
+      - data:
+          hvac_mode: 'off'
+        target:
+          device_id: 8019f2daefd0efc64bb7cb5f40d749f4
+        action: climate.set_hvac_mode
+    enabled: true
+  mode: single
+- id: '1671296120028'
+  alias: Auto HVAC Weroniki
+  description: Automatycznie przełącza klimę
+  triggers:
+  - entity_id:
+    - sensor.avg_temp_weroniki
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 0
+    trigger: state
+  - entity_id:
+    - climate.klima_weroniki
+    attribute: temperature
+    trigger: state
+  conditions:
+  - condition: or
+    conditions:
+    - condition: and
+      conditions:
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: sensor.termometr_temperature
+          state: unavailable
+      - condition: numeric_state
+        entity_id: sensor.termometr_temperature
+        below: 15
+    - condition: and
+      conditions:
+      - condition: state
+        entity_id: sensor.termometr_temperature
+        state: unavailable
+      - condition: numeric_state
+        entity_id: weather.zaciszna
+        below: 15
+        attribute: temperature
+  actions:
+  - if:
+    - condition: numeric_state
+      entity_id: zone.home
+      above: 0
+    - condition: numeric_state
+      entity_id: sensor.avg_temp_weroniki
+      below: sensor.docelowa_temperatura_weroniki
+    then:
+    - if:
+      - condition: device
+        device_id: 02d4c5b41035fa51e8affafade690dcb
+        domain: climate
+        entity_id: climate.klima_weroniki
+        type: is_hvac_mode
+        hvac_mode: 'off'
+      then:
+      - data:
+          hvac_mode: heat
+        target:
+          device_id: 02d4c5b41035fa51e8affafade690dcb
+        action: climate.set_hvac_mode
+    - if:
+      - condition: template
+        value_template: '{{ states(''sensor.avg_temp_weroniki'') | float < states(''sensor.docelowa_temperatura_weroniki'')
+          | float - 1 }}'
+      - condition: state
+        entity_id: switch.klima_weroniki_quiet
+        state: 'on'
+      then:
+      - type: turn_off
+        device_id: 02d4c5b41035fa51e8affafade690dcb
+        entity_id: switch.klima_weroniki_quiet
+        domain: switch
+      else:
+      - if:
+        - condition: state
+          entity_id: switch.klima_weroniki_quiet
+          state: 'off'
+        then:
+        - type: turn_on
+          device_id: 02d4c5b41035fa51e8affafade690dcb
+          entity_id: switch.klima_weroniki_quiet
+          domain: switch
+    else:
+    - if:
+      - condition: device
+        device_id: 02d4c5b41035fa51e8affafade690dcb
+        domain: climate
+        entity_id: climate.klima_weroniki
+        type: is_hvac_mode
+        hvac_mode: heat
+      then:
+      - data:
+          hvac_mode: 'off'
+        target:
+          device_id: 02d4c5b41035fa51e8affafade690dcb
+        action: climate.set_hvac_mode
+    enabled: true
+  mode: single
+- id: '1671297430711'
+  alias: Auto HVAC Sypialnia
+  description: Automatycznie przełącza klimę
+  triggers:
+  - entity_id:
+    - sensor.avg_temp_sypialnia
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 0
+    trigger: state
+  - entity_id:
+    - climate.klima_sypialnia
+    attribute: temperature
+    trigger: state
+  conditions:
+  - condition: or
+    conditions:
+    - condition: and
+      conditions:
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: sensor.termometr_temperature
+          state: unavailable
+      - condition: numeric_state
+        entity_id: sensor.termometr_temperature
+        below: 15
+    - condition: and
+      conditions:
+      - condition: state
+        entity_id: sensor.termometr_temperature
+        state: unavailable
+      - condition: numeric_state
+        entity_id: weather.zaciszna
+        below: 15
+        attribute: temperature
+  actions:
+  - if:
+    - condition: numeric_state
+      entity_id: zone.home
+      above: 0
+    - condition: numeric_state
+      entity_id: sensor.avg_temp_sypialnia
+      below: sensor.docelowa_temperatura_sypialnia
+    then:
+    - if:
+      - condition: device
+        device_id: 3777de6e49d69864ead1e83f42f36729
+        domain: climate
+        entity_id: climate.klima_sypialnia
+        type: is_hvac_mode
+        hvac_mode: 'off'
+      then:
+      - data:
+          hvac_mode: heat
+        target:
+          device_id: 3777de6e49d69864ead1e83f42f36729
+        action: climate.set_hvac_mode
+    - if:
+      - condition: template
+        value_template: '{{ states(''sensor.avg_temp_sypialnia'') | float < states(''sensor.docelowa_temperatura_sypialnia'')
+          | float - 1 }}'
+      - condition: state
+        entity_id: switch.klima_sypialnia_quiet
+        state: 'on'
+      then:
+      - type: turn_off
+        device_id: 3777de6e49d69864ead1e83f42f36729
+        entity_id: switch.klima_sypialnia_quiet
+        domain: switch
+      else:
+      - if:
+        - condition: state
+          entity_id: switch.klima_sypialnia_quiet
+          state: 'off'
+        then:
+        - type: turn_on
+          device_id: 3777de6e49d69864ead1e83f42f36729
+          entity_id: switch.klima_sypialnia_quiet
+          domain: switch
+    else:
+    - if:
+      - condition: device
+        device_id: 3777de6e49d69864ead1e83f42f36729
+        domain: climate
+        entity_id: climate.klima_sypialnia
+        type: is_hvac_mode
+        hvac_mode: heat
+      then:
+      - data:
+          hvac_mode: 'off'
+        target:
+          device_id: 3777de6e49d69864ead1e83f42f36729
+        action: climate.set_hvac_mode
+    enabled: true
+  mode: single
+- id: '1671297713339'
+  alias: Auto HVAC Gabinet
+  description: Automatycznie przełącza klimę
+  triggers:
+  - entity_id:
+    - sensor.avg_temp_gabinet
+    - sensor.termometr_temperature
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 0
+    trigger: state
+  - entity_id:
+    - climate.klima_gabinet
+    attribute: temperature
+    trigger: state
+  - at: 07:58:00
+    trigger: time
+  conditions: []
+  actions:
+  - alias: Pora roku
+    choose:
+    - conditions:
+      - alias: When Termometr is below 15
+        condition: template
+        value_template: '{{ float(states(''sensor.termometr_temperature''), state_attr(''weather.zaciszna'',
+          ''temperature'')) < 15 }}'
+      sequence:
+      - if:
+        - condition: numeric_state
+          entity_id: zone.home
+          above: 0
+        - condition: numeric_state
+          entity_id: sensor.avg_temp_gabinet
+          below: sensor.docelowa_temperatura_gabinet
+        then:
+        - if:
+          - condition: device
+            device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+            domain: climate
+            entity_id: climate.klima_gabinet
+            type: is_hvac_mode
+            hvac_mode: 'off'
+          then:
+          - data:
+              hvac_mode: heat
+            target:
+              device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+            action: climate.set_hvac_mode
+        - if:
+          - condition: template
+            value_template: '{{ states(''sensor.avg_temp_gabinet'') | float < states(''sensor.docelowa_temperatura_gabinet'')
+              | float - 1 }}'
+          - condition: state
+            entity_id: switch.klima_gabinet_quiet
+            state: 'on'
+          then:
+          - type: turn_off
+            device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+            entity_id: switch.klima_gabinet_quiet
+            domain: switch
+          else:
+          - if:
+            - condition: state
+              entity_id: switch.klima_gabinet_quiet
+              state: 'off'
+            then:
+            - type: turn_on
+              device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+              entity_id: switch.klima_gabinet_quiet
+              domain: switch
+        else:
+        - if:
+          - condition: device
+            device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+            domain: climate
+            entity_id: climate.klima_gabinet
+            type: is_hvac_mode
+            hvac_mode: heat
+          then:
+          - data:
+              hvac_mode: 'off'
+            target:
+              device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+            action: climate.set_hvac_mode
+      alias: Zima
+    - conditions:
+      - alias: When Termometr is above 22
+        condition: template
+        value_template: '{{ states(''sensor.termometr_temperature'') | float(state_attr(''weather.zaciszna'',
+          ''temperature'')) > 22 }}'
+      sequence:
+      - alias: Powinna być włączona?
+        choose:
+        - conditions:
+          - condition: time
+            after: 07:50:00
+            before: '15:30:00'
+            weekday:
+            - mon
+            - tue
+            - wed
+            - thu
+            - fri
+          - condition: numeric_state
+            entity_id: climate.klima_gabinet
+            attribute: temperature
+            below: sensor.avg_temp_gabinet
+          - condition: numeric_state
+            entity_id: zone.home
+            above: 0
+          sequence:
+          - alias: a czy jest włączona?
+            if:
+            - condition: not
+              conditions:
+              - condition: device
+                device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+                domain: climate
+                entity_id: climate.klima_gabinet
+                type: is_hvac_mode
+                hvac_mode: cool
+            then:
+            - device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+              domain: climate
+              entity_id: climate.klima_gabinet
+              type: set_hvac_mode
+              hvac_mode: cool
+            - device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+              domain: climate
+              entity_id: climate.klima_gabinet
+              type: set_preset_mode
+              preset_mode: none
+            - type: turn_on
+              device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+              entity_id: switch.klima_gabinet_xfan
+              domain: switch
+          - alias: Czy powinna być cicho?
+            if:
+            - condition: template
+              value_template: '{{ states(''sensor.avg_temp_gabinet'') | float < state_attr("climate.klima_gabinet",
+                "temperature") + 1 }}'
+            then:
+            - alias: a czy jest cicho?
+              if:
+              - condition: device
+                type: is_off
+                device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+                entity_id: 4996cecb2dd466906d25e5ffe6faf4e8
+                domain: switch
+              then:
+              - type: turn_on
+                device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+                entity_id: 4996cecb2dd466906d25e5ffe6faf4e8
+                domain: switch
+            else:
+            - alias: a czy jest głośno?
+              if:
+              - condition: device
+                type: is_on
+                device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+                entity_id: 4996cecb2dd466906d25e5ffe6faf4e8
+                domain: switch
+              then:
+              - type: turn_off
+                device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+                entity_id: 4996cecb2dd466906d25e5ffe6faf4e8
+                domain: switch
+          alias: tak
+        - conditions:
+          - condition: or
+            conditions:
+            - condition: not
+              conditions:
+              - condition: time
+                after: 07:50:00
+                before: '15:30:00'
+                weekday:
+                - mon
+                - tue
+                - wed
+                - thu
+                - fri
+            - condition: numeric_state
+              entity_id: climate.klima_gabinet
+              attribute: temperature
+              above: sensor.avg_temp_gabinet
+            - condition: numeric_state
+              entity_id: zone.home
+              below: 1
+          sequence:
+          - if:
+            - condition: not
+              conditions:
+              - condition: device
+                device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+                domain: climate
+                entity_id: climate.klima_gabinet
+                type: is_hvac_mode
+                hvac_mode: 'off'
+            then:
+            - device_id: f5d0b05a9ab57b2f348ecd7417a3ce3f
+              domain: climate
+              entity_id: climate.klima_gabinet
+              type: set_hvac_mode
+              hvac_mode: 'off'
+            alias: czy jest wyłączona?
+          alias: nie
+      alias: Lato
+    enabled: true
+  mode: single
+- id: '1671300502763'
+  alias: Nikogo w domu
+  description: ''
+  triggers:
+  - entity_id:
+    - zone.home
+    for:
+      hours: 0
+      minutes: 1
+      seconds: 0
+    below: 1
+    trigger: numeric_state
+  conditions: []
+  actions:
+  - data: {}
+    target:
+      area_id:
+      - garden
+      - pokoj_krystiana
+      - pokoj_weroniki
+      - bedroom
+      - cabinet
+      entity_id:
+      - light.garazowe
+      - light.salon_l
+      - light.salon_r
+    action: light.turn_off
+  mode: single
+- id: '1672833957329'
+  alias: Pompa kotła CO (valve)
+  description: uzależniona od pozycji zaworów (nie obsługiwane przez integrację :(
+    )
+  triggers:
+  - entity_id:
+    - sensor.zawory
+    trigger: state
+  conditions: []
+  actions:
+  - if:
+    - condition: template
+      value_template: "{% if states('sensor.termometr_temperature') == 'unavailable'
+        %}\n  {{ state_attr('weather.zaciszna', 'temperature') < 15 }}\n{% else %}\n
+        \ {{ states('sensor.termometr_temperature') | int < 15 }}\n{% endif %}\n"
+    - condition: numeric_state
+      entity_id: sensor.zawory
+      above: 15
+    - condition: or
+      conditions:
+      - condition: numeric_state
+        entity_id: sensor.avg_temp_gabinet
+        below: sensor.docelowa_temperatura_gabinet
+      - condition: numeric_state
+        entity_id: sensor.avg_temp_weroniki
+        below: sensor.docelowa_temperatura_weroniki
+      - condition: numeric_state
+        entity_id: sensor.avg_temp_krystiana
+        below: sensor.docelowa_temperatura_krystiana
+      - condition: numeric_state
+        entity_id: sensor.avg_temp_sypialnia
+        below: sensor.docelowa_temperatura_sypialnia
+      - condition: numeric_state
+        entity_id: sensor.avg_temp_salon
+        below: sensor.docelowa_temperatura_salon
+      enabled: true
+    then:
+    - action: switch.turn_on
+      metadata: {}
+      data: {}
+      target:
+        entity_id: switch.pompa_kotla
+    else:
+    - action: switch.turn_off
+      metadata: {}
+      data: {}
+      target:
+        entity_id: switch.pompa_kotla
+    enabled: true
+  mode: single
+- id: '1672910580919'
+  alias: Auto temp Gabinet
+  description: ''
+  triggers:
+  - entity_id:
+    - sensor.docelowa_temperatura_gabinet
+    trigger: state
+  conditions: []
+  actions:
+  - data:
+      temperature: '{{ trigger.to_state.state }}'
+    target:
+      entity_id:
+      - climate.grzejnik_gabinet
+      - climate.klima_gabinet
+    action: climate.set_temperature
+    enabled: true
+  mode: restart
+- id: '1672910606979'
+  alias: Auto temp Weroniki
+  description: ''
+  triggers:
+  - entity_id:
+    - sensor.docelowa_temperatura_weroniki
+    trigger: state
+  conditions: []
+  actions:
+  - data:
+      temperature: '{{ trigger.to_state.state }}'
+    target:
+      entity_id:
+      - climate.klima_weroniki
+      - climate.grzejnik_weroniki
+    action: climate.set_temperature
+  mode: restart
+- id: '1672910606980'
+  alias: Auto temp Krystiana
+  description: ''
+  triggers:
+  - entity_id:
+    - sensor.docelowa_temperatura_krystiana
+    trigger: state
+  conditions: []
+  actions:
+  - data:
+      temperature: '{{ trigger.to_state.state }}'
+    target:
+      entity_id:
+      - climate.klima_krystiana
+      - climate.grzejnik_krystiana
+    action: climate.set_temperature
+    enabled: true
+  mode: restart
+- id: '1672910606981'
+  alias: Auto temp Sypialnia
+  description: ''
+  triggers:
+  - entity_id:
+    - sensor.docelowa_temperatura_sypialnia
+    trigger: state
+  conditions: []
+  actions:
+  - data:
+      temperature: '{{ trigger.to_state.state }}'
+    target:
+      entity_id:
+      - climate.klima_sypialnia
+      - climate.grzejnik_sypialnia
+    action: climate.set_temperature
+    enabled: true
+  mode: restart
+- id: '1672910606982'
+  alias: Auto temp Salon
+  triggers:
+  - entity_id:
+    - sensor.docelowa_temperatura_salon
+    trigger: state
+  actions:
+  - data:
+      temperature: '{{ trigger.to_state.state }}'
+    target:
+      entity_id:
+      - climate.klima_salon
+      - climate.grzejnik_salon_r
+      - climate.grzejnik_salon_l
+    action: climate.set_temperature
+    enabled: true
+  mode: restart
+- id: '1707584123425'
+  alias: Auto Temp Łazienka
+  description: ''
+  triggers:
+  - entity_id:
+    - sensor.docelowa_temperatura_lazienka
+    trigger: state
+  conditions: []
+  actions:
+  - data:
+      temperature: '{{ trigger.to_state.state }}'
+    action: climate.set_temperature
+    enabled: true
+    target:
+      entity_id: climate.grzejnik_lazienka
+  mode: restart
+- id: '1695851963358'
+  alias: Sunrise
+  triggers:
+  - event: sunrise
+    trigger: sun
+  conditions: []
+  actions:
+  - data: {}
+    target:
+      entity_id:
+      - light.podjazd
+      - light.wlacznik_salon_none
+      - light.led_weroniki
+      - light.salon_l
+      - light.salon_r
+      area_id:
+      - bedroom
+      - pokoj_weroniki
+      - pokoj_krystiana
+    action: light.turn_off
+  mode: single
+- id: '1698314468512'
+  alias: Sunset
+  description: ''
+  triggers:
+  - event: sunset
+    offset: 0
+    trigger: sun
+  conditions:
+  - condition: numeric_state
+    entity_id: zone.home
+    above: 0
+  actions:
+  - action: light.turn_on
+    metadata: {}
+    data:
+      brightness_pct: 50
+      transition: 3
+    target:
+      entity_id:
+      - light.salon_l
+      - light.salon_r
+      - light.smart_socket
+  mode: single
+- id: '1700514452988'
+  alias: Pora spać
+  description: ''
+  triggers:
+  - entity_id:
+    - input_button.pora_spac
+    trigger: state
+  conditions: []
+  actions:
+  - data:
+      transition: 5
+    target:
+      entity_id:
+      - light.lampka_krystiana
+      - light.led_sypialnia
+      - light.ogrodowe
+      - light.lampka_weroniki
+      - light.salon_l
+      - light.salon_r
+    action: light.turn_off
+  mode: single
+- id: '1700609965129'
+  alias: Guest device tracker
+  description: ''
+  triggers:
+  - entity_id:
+    - input_boolean.goscie
+    trigger: state
+  conditions: []
+  actions:
+  - data:
+      dev_id: guest
+      location_name: '{% if is_state(''input_boolean.goscie'', ''on'') %}home{% else
+        %}not_home{% endif %}'
+    enabled: true
+    action: device_tracker.see
+  mode: single
+- id: '1707295777657'
+  alias: Bram Główna
+  description: ''
+  triggers:
+  - entity_id:
+    - light.brama_glowna
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 2
+    trigger: state
+  conditions: []
+  actions:
+  - metadata: {}
+    data: {}
+    target:
+      entity_id: light.brama_glowna
+    action: light.turn_off
+    enabled: true
+  mode: restart
+- id: '1708634808587'
+  alias: Powrót do domu
+  description: ''
+  triggers:
+  - entity_id:
+    - zone.home
+    above: 0
+    trigger: numeric_state
+  conditions:
+  - condition: sun
+    after: sunset
+  actions:
+  - action: light.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - light.salon_l
+      - light.salon_r
+      - light.smart_socket
+  mode: single
+- id: '1717517372187'
+  alias: Let's Encrypt
+  description: start addon to refresh cert
+  triggers:
+  - at: 00:00:00
+    trigger: time
+  conditions:
+  - condition: template
+    value_template: '{{ now().day == 1 }}'
+  actions:
+  - metadata: {}
+    data:
+      addon: core_letsencrypt
+    action: hassio.addon_start
+    enabled: true
+  mode: single
+- id: '1719226921237'
+  alias: BDS players
+  description: ''
+  triggers:
+  - entity_id:
+    - sensor.minecraft_server_players_online
+    trigger: state
+  conditions: []
+  actions:
+  - data:
+      title: BDS
+      message: Minecraft ma {{ states('sensor.minecraft_server_players_online') }}
+        graczy
+    action: notify.mobile_app_xiaomimi10
+    enabled: true
+  mode: single
+- id: '1721715583748'
+  alias: Włącznik Salon - Salon
+  description: ''
+  use_blueprint:
+    path: dbrand666/link_multiple_devices.yaml
+    input:
+      linked_entities:
+      - light.salon_l
+      - light.salon_r
+      - switch.wlacznik_salon_salon
+- id: '1721715848510'
+  alias: Włącznik Salon - Taras
+  description: ''
+  use_blueprint:
+    path: dbrand666/link_multiple_devices.yaml
+    input:
+      linked_entities:
+      - switch.wlacznik_salon_taras
+      - light.taras_l
+      - light.taras_r
+- id: '1721716227776'
+  alias: Włącznik Krystiana - LED
+  description: ''
+  use_blueprint:
+    path: dbrand666/link_multiple_devices.yaml
+    input:
+      linked_entities:
+      - light.led_krystiana
+      - switch.wlacznik_krtstiana_led
+- id: '1721716275283'
+  alias: Włącznik Krystiana - Lampka
+  description: ''
+  use_blueprint:
+    path: dbrand666/link_multiple_devices.yaml
+    input:
+      linked_entities:
+      - light.lampka_krystiana
+      - switch.wlacznik_krtstiana_lampka
+- id: '1721716314745'
+  alias: Włącznik Weroniki - LED
+  description: ''
+  use_blueprint:
+    path: dbrand666/link_multiple_devices.yaml
+    input:
+      linked_entities:
+      - light.led_weroniki
+      - switch.wlacznik_weroniki_led
+- id: '1721716344401'
+  alias: Włącznik Weroniki - Lampka
+  description: ''
+  use_blueprint:
+    path: dbrand666/link_multiple_devices.yaml
+    input:
+      linked_entities:
+      - light.lampka_weroniki
+      - switch.wlacznik_weroniki_lampka
+- id: '1725015416194'
+  alias: Pool Turn Off
+  description: ''
+  triggers:
+  - entity_id:
+    - sensor.water_temperature
+    for:
+      hours: 0
+      minutes: 1
+      seconds: 0
+    above: 30
+    trigger: numeric_state
+  conditions: []
+  actions:
+  - action: switch.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id: switch.matter_socket_1
+    enabled: true
+  mode: single
+- id: '1725177007955'
+  alias: Pool sample
+  description: ''
+  triggers:
+  - hours: '*'
+    minutes: /15
+    seconds: '0'
+    trigger: time_pattern
+  conditions:
+  - condition: state
+    entity_id: switch.matter_socket_1
+    state: 'off'
+  - condition: state
+    entity_id: sensor.water_temperature
+    state: unavailable
+  - condition: state
+    entity_id: automation.pool_turn_off
+    state: 'on'
+  - condition: time
+    after: 07:00:00
+    before: '21:00:00'
+  actions:
+  - action: switch.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id: switch.matter_socket_1
+    enabled: true
+  - delay:
+      hours: 0
+      minutes: 0
+      seconds: 10
+      milliseconds: 0
+  - action: switch.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id: switch.matter_socket_1
+  mode: single
+- id: '1733501736713'
+  alias: Marcin left home
+  description: ''
+  triggers:
+  - trigger: zone
+    entity_id: person.marcin
+    zone: zone.home
+    event: leave
+  conditions: []
+  actions:
+  - action: light.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id: light.lampka_marcina
+  mode: single
+- id: '1733501789318'
+  alias: Karolina left home
+  description: ''
+  triggers:
+  - trigger: zone
+    entity_id: person.karolina
+    zone: zone.home
+    event: leave
+  conditions: []
+  actions:
+  - action: light.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id: light.lampka_karoliny
+  mode: single
+- id: '1750673744154'
+  alias: Notify if backup is outdated
+  description: ''
+  triggers:
+  - hours: /1
+    trigger: time_pattern
+  conditions:
+  - condition: template
+    value_template: '{{ (as_timestamp(now()) - as_timestamp(states(''sensor.backup_last_successful_automatic_backup'')))
+      > 86400 }}'
+  actions:
+  - data:
+      message: Backup is outdated
+    action: notify.notify
+- id: '1755681335078'
+  alias: Lampka Marcina - button
+  description: ''
+  triggers:
+  - device_id: 0f38cb3fd15965ebf580e6184de89ec0
+    domain: zha
+    type: remote_button_short_press
+    subtype: button_1
+    trigger: device
+  conditions: []
+  actions:
+  - action: light.toggle
+    metadata: {}
+    data: {}
+    target:
+      entity_id: light.lampka_marcina
+  mode: single
+- id: '1755681398821'
+  alias: Lampka Karoliny - button
+  description: ''
+  triggers:
+  - device_id: 41e0c8817e53e405519f2cbcca9d3d37
+    domain: zha
+    type: remote_button_short_press
+    subtype: button
+    trigger: device
+  conditions: []
+  actions:
+  - action: light.toggle
+    metadata: {}
+    data: {}
+    target:
+      entity_id: light.lampka_karoliny
+  mode: single
+- id: '1755685263988'
+  alias: Lampka Karoliny - dimmer
+  description: ''
+  triggers:
+  - event_type: zha_event
+    event_data:
+      device_id: 41e0c8817e53e405519f2cbcca9d3d37
+      command: step
+    trigger: event
+  conditions: []
+  actions:
+  - alias: 'kręcimy w:'
+    if:
+    - condition: template
+      value_template: '{{ trigger.event.data.params.step_mode == 0 }}'
+      alias: prawo
+    then:
+    - alias: czy świeci?
+      if:
+      - condition: state
+        entity_id: light.lampka_karoliny
+        state: 'off'
+        alias: nie
+      then:
+      - action: light.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: light.lampka_karoliny
+      else:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_step: 30
+        target:
+          entity_id: light.lampka_karoliny
+    else:
+    - if:
+      - condition: template
+        value_template: '{{ state_attr(''light.lampka_karoliny'', ''brightness'')
+          | int - 30 < 1 }}'
+      then:
+      - target:
+          entity_id: light.lampka_karoliny
+        action: light.turn_off
+        data: {}
+      else:
+      - target:
+          entity_id: light.lampka_karoliny
+        data:
+          brightness_step: -30
+        action: light.turn_on
+  mode: single
+- id: '1755784504307'
+  alias: Alerty bezpieczeństwa
+  description: wysyła powiadomienie gdy czujka czadu lub czujka dymu coś wykryją
+  triggers:
+  - type: smoke
+    device_id: aef049bf69bdce71e02cf92a7abfe7dc
+    entity_id: 380af10463fef1d4bb2d309e046a44bf
+    domain: binary_sensor
+    id: smoke_trigger
+    trigger: device
+  - type: co
+    device_id: cadce3cda331d8b7827f6955cd9c675d
+    entity_id: 632d4ba58bfc25536b16dc21817a1384
+    domain: binary_sensor
+    id: co_trigger
+    trigger: device
+  conditions: []
+  actions:
+  - variables:
+      sensor_name: "{% if trigger.id == 'smoke_trigger' %}\n  Czujnik dymu\n{% elif
+        trigger.id == 'co_trigger' %}\n  Czujnik czadu\n{% else %}\n  Nieznany czujnik\n{%
+        endif %}\n"
+      detection_type: "{% if trigger.id == 'smoke_trigger' %}\n  Wykryto dym w salonie!\n{%
+        elif trigger.id == 'co_trigger' %}\n  Wykryto czad w łazience!\n{% else %}\n
+        \ Wykryto problem!\n{% endif %}\n"
+  - data:
+      title: '{{ sensor_name }}'
+      message: '{{ detection_type }}'
+    action: notify.mobile_app_xiaomimi10
+  - data:
+      title: '{{ sensor_name }}'
+      message: '{{ detection_type }}'
+    action: notify.mobile_app_oneplus12
+  mode: single
+- id: '1755784709009'
+  alias: SolarEdge Offline Notification
+  description: ''
+  triggers:
+  - event: sunrise
+    offset: 0
+    trigger: sun
+  conditions:
+  - condition: state
+    entity_id: sensor.solaredge_status
+    state: unknown
+    for:
+      hours: 0
+      minutes: 5
+      seconds: 0
+  actions:
+  - data:
+      title: SolarEdge is offline
+      message: '{{ states(''sensor.solaredge_status'') }}'
+      data:
+        push:
+          sound:
+            name: default
+            critical: 1
+            volume: 1
+    action: notify.mobile_app_xiaomimi10
+    enabled: true
+  mode: single
+- id: '1756493390522'
+  alias: Led Weroniki default
+  description: ''
+  triggers:
+  - type: turned_on
+    device_id: 063c09854147eb2347d1bbaae4478caf
+    entity_id: 5b5be8a78523923d679e1dd312f0ecc3
+    domain: light
+    trigger: device
+  conditions: []
+  actions:
+  - action: light.turn_on
+    metadata: {}
+    data:
+      brightness_pct: 25
+      rgb_color:
+      - 255
+      - 0
+      - 175
+    target:
+      entity_id: light.led_weroniki
+  mode: single
+- id: '1761134064888'
+  alias: USB Restart
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.usb_status
+    from: 'on'
+  conditions: []
+  actions:
+  - action: hassio.addon_restart
+    data:
+      addon: b7de79b2_usbip
+  - delay:
+      hours: 0
+      minutes: 0
+      seconds: 5
+      milliseconds: 0
+  - if:
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: binary_sensor.usb_status
+        state: 'on'
+    then:
+    - action: notify.mobile_app_xiaomimi10
+      metadata: {}
+      data:
+        data:
+          '[object Object]':
+        message: USB not connected
+  mode: single

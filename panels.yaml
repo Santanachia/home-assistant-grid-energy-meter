@@ -1,0 +1,36 @@
+- name: ha_auto
+  sidebar_title: Automatins
+  sidebar_icon: mdi:robot-industrial
+  js_url: /api/hassio/app/entrypoint.js
+  url_path: "config/automation/dashboard"
+  embed_iframe: true
+  require_admin: true
+  config:
+    ingress: core_configurator
+- name: ha_integ
+  sidebar_title: Integracje
+  sidebar_icon: mdi:chip
+  js_url: /api/hassio/app/entrypoint.js
+  url_path: "config/integrations"
+  embed_iframe: true
+  require_admin: true
+  config:
+    ingress: core_configurator
+- name: ha_help
+  sidebar_title: Helpers
+  sidebar_icon: mdi:cog-transfer
+  js_url: /api/hassio/app/entrypoint.js
+  url_path: "config/helpers"
+  embed_iframe: true
+  require_admin: true
+  config:
+    ingress: core_configurator
+- name: ha_supervisor
+  sidebar_title: Supervisor
+  sidebar_icon: mdi:cog-outline
+  js_url: /api/hassio/app/entrypoint.js
+  url_path: "hassio/dashboard"
+  embed_iframe: true
+  require_admin: true
+  config:
+    ingress: core_configurator

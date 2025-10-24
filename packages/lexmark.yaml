@@ -1,0 +1,81 @@
+var:
+  ilb:
+    tracked_entity_id: sensor.lexmark_black
+    unique_id: varLexmarkB
+    icon: mdi:water-percent
+    value_template: >-
+      {% if is_state("sensor.lexmark_black", "unavailable")  %}
+        {{ states("var.ilb") }}
+      {% else %}
+        {{ states("sensor.lexmark_black") }}
+      {% endif %}
+    friendly_name: "Lexmark Black"
+    unit_of_measurement: "%"
+  ilc:
+    tracked_entity_id: sensor.lexmark_cyan
+    unique_id: varLexmarkC
+    icon: mdi:water-percent
+    value_template: >-
+      {% if is_state("sensor.lexmark_cyan", "unavailable")  %}
+        {{ states("var.ilc") }}
+      {% else %}
+        {{ states("sensor.lexmark_cyan") }}
+      {% endif %}
+    friendly_name: "Lexmark Cyan"
+    unit_of_measurement: "%"
+  ilm:
+    tracked_entity_id: sensor.lexmark_magenta
+    unique_id: varLexmarkM
+    icon: mdi:water-percent
+    value_template: >-
+      {% if is_state("sensor.lexmark_magenta", "unavailable")  %}
+        {{ states("var.ilm") }}
+      {% else %}
+        {{ states("sensor.lexmark_magenta") }}
+      {% endif %}
+    friendly_name: "Lexmark Magenta"
+    unit_of_measurement: "%"
+  ily:
+    tracked_entity_id: sensor.lexmark_yellow
+    unique_id: varLexmarkY
+    icon: mdi:water-percent
+    value_template: >-
+      {% if is_state("sensor.lexmark_yellow", "unavailable")  %}
+        {{ states("var.ily") }}
+      {% else %}
+        {{ states("sensor.lexmark_yellow") }}
+      {% endif %}
+    friendly_name: "Lexmark Yellow"
+    unit_of_measurement: "%"
+
+template:
+  - sensor:
+      - name: "Printer status"
+        unique_id: lexmark_mc2425adw_stat
+        icon: >
+          {% if states('sensor.lexmark_status') == 'unavailable' %}
+            mdi:printer-off
+          {% elif [states('var.ilb') | int(0), states('var.ilc') | int(0), states('var.ilm') | int(0), states('var.ily') | int(0)] | min < 10 %}
+            mdi:printer-alert
+          {% else %}
+            mdi:printer
+          {% endif %}
+        state: >
+          {% set levels = {
+            'B': states('var.ilb') | int(0),
+            'C': states('var.ilc') | int(0),
+            'M': states('var.ilm') | int(0),
+            'Y': states('var.ily') | int(0)
+          } %}
+          {% set min_key = levels | dictsort(attribute='value') | first | first %}
+          {% set min_val = levels[min_key] %}
+          {{ min_key ~ ': ' ~ min_val ~ '%' }}
+        attributes:
+          inkLevelBlack: |
+            {{ states('var.ilb') }}
+          inkLevelCyan: |
+            {{ states('var.ilc') }}
+          inkLevelMagenta: |
+            {{ states('var.ilm') }}
+          inkLevelYellow: |
+            {{ states('var.ily') }}
