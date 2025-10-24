@@ -1,3 +1,73 @@
+var:
+  target_temp_salon:
+    friendly_name: "Docelowa temp Salon"
+    initial_value: 20.0
+    restore: true
+    force_update: true
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+  target_temp_krystiana:
+    friendly_name: "Docelowa temp Krystiana"
+    initial_value: 20.0
+    restore: true
+    force_update: true
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+  target_temp_weroniki:
+    friendly_name: "Docelowa temp Weroniki"
+    initial_value: 20.0
+    restore: true
+    force_update: true
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+  target_temp_sypialnia:
+    friendly_name: "Docelowa temp Sypialnia"
+    initial_value: 20.0
+    restore: true
+    force_update: true
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+  target_temp_gabinet:
+    friendly_name: "Docelowa temp Gabinet"
+    initial_value: 20.0
+    restore: true
+    force_update: true
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+  target_temp_lazienka:
+    friendly_name: "Docelowa temp Łazienka"
+    initial_value: 20.0
+    restore: true
+    force_update: true
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+
+input_boolean:
+  auto_hvac_salon:
+    name: "Auto HVAC Salon"
+    initial: true
+    icon: mdi:thermostat-auto
+  auto_hvac_krystiana:
+    name: "Auto HVAC Krystiana"
+    initial: true
+    icon: mdi:thermostat-auto
+  auto_hvac_weroniki:
+    name: "Auto HVAC Weroniki"
+    initial: true
+    icon: mdi:thermostat-auto
+  auto_hvac_sypialnia:
+    name: "Auto HVAC Sypialnia"
+    initial: true
+    icon: mdi:thermostat-auto
+  auto_hvac_gabinet:
+    name: "Auto HVAC Gabinet"
+    initial: true
+    icon: mdi:thermostat-auto
+  auto_hvac_lazienka:
+    name: "Auto HVAC Łazienka"
+    initial: true
+    icon: mdi:thermostat-auto
+
 template:
   - sensor:
       - name: "Zawory"
@@ -13,3 +83,57 @@ template:
           }}
         unique_id: zawory
         unit_of_measurement: "%"
+      
+      - name: "Avg Temp Salon"
+        unique_id: avg_temp_salon
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: >-
+          {% set entities = ['climate.klima_salon', 'climate.grzejnik_salon_l', 'climate.grzejnik_salon_r'] %}
+          {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
+          {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+      
+      - name: "Avg Temp Krystiana"
+        unique_id: avg_temp_krystiana
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: >-
+          {% set entities = ['climate.klima_krystiana', 'climate.grzejnik_krystiana'] %}
+          {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
+          {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+      
+      - name: "Avg Temp Weroniki"
+        unique_id: avg_temp_weroniki
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: >-
+          {% set entities = ['climate.klima_weroniki', 'climate.grzejnik_weroniki'] %}
+          {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
+          {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+      
+      - name: "Avg Temp Sypialnia"
+        unique_id: avg_temp_sypialnia
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: >-
+          {% set entities = ['climate.klima_sypialnia', 'climate.grzejnik_sypialnia'] %}
+          {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
+          {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+      
+      - name: "Avg Temp Gabinet"
+        unique_id: avg_temp_gabinet
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: >-
+          {% set entities = ['climate.klima_gabinet'] %}
+          {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
+          {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+      
+      - name: "Avg Temp Lazienka"
+        unique_id: avg_temp_lazienka
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: >-
+          {% set entities = ['climate.grzejnik_lazienka'] %}
+          {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
+          {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
