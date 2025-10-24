@@ -1,0 +1,54 @@
+blueprint:
+  name: Default turn-on brightness for light(s)
+  author: Santanachia
+  description: Resets bulb(s)'s brightness when it turns on. Although Home
+    Assistant has a Default Turn-on Value (https://www.home-assistant.io/integrations/light/#default-turn-on-values)
+    for lights, some bulbs (zigbee) do not quickly check when they are first
+    physically powered on versus turned on by automation, UI, or smart switch.
+  domain: automation
+  input:
+    target_lights:
+      name: Lights
+      description: 'The light(s) you want to auto reset to your default brightness when
+        they turn on.'
+      selector:
+        entity:
+          domain:
+          - light
+          multiple: true
+    light_brightness:
+      name: Brightness
+      description: Choose the brightness.
+      default: 127
+      selector:
+        number:
+          min: 1.0
+          max: 255.0
+          mode: slider
+          step: 1.0
+alias: Bulb toggle set to default (Soft White) (BP)
+description: 'When a bulb goes from off to on (usually toggling the physical switch)
+  it sends a light.turn_on to force the light to go to its default state, because
+  physical toggle does not trigger the default state unless the light power is off
+  for ~30 sec. (It does go to default instantly if toggled via software.
+
+  This is useful when the bulb''s previous/current state is not what you want as default.'
+trigger:
+  platform: state
+  entity_id: !input 'target_lights'
+
+condition: []
+
+action:
+  choose:
+    - conditions:
+        - condition: template
+          value_template: '{{ trigger.from_state.state == ''off'' }}'
+      sequence:
+        - service: light.turn_on
+          data:
+            brightness: !input 'light_brightness'
+            entity_id: '{{ trigger.entity_id }}'
+  default: []
+mode: parallel
+max: 100

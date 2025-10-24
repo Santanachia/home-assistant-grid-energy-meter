@@ -605,3 +605,30 @@
       target_lights:
       - light.led_sypialnia
       light_brightness: 25
+- id: '1761312332559'
+  alias: Turn off lights that turn on after being unavailable
+  description: ''
+  use_blueprint:
+    path: Santanachia/turn_off_lights_after_unavailable.yaml
+    input:
+      target_lights:
+      - light.taras_l
+      - light.taras_r
+      - light.lampka_marcina
+      - light.led_krystiana
+      - light.led_sypialnia
+      - light.led_weroniki
+      - light.salon_l
+      - light.salon_r
+      - light.lampka_karoliny
+- id: '1761312668708'
+  alias: Default turn-on brightness for light(s)
+  description: ''
+  use_blueprint:
+    path: Santanachia/default_lights_brightness.yaml
+    input:
+      target_lights:
+      - light.salon_l
+      - light.salon_r
+      - light.lampka_karoliny
+      - light.lampka_marcina

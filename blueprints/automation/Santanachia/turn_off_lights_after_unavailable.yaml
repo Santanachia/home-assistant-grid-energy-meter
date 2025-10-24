@@ -1,0 +1,32 @@
+blueprint:
+  name: Turn off lights that turn on after being unavailable
+  author: Santanachia
+  description: Automatically turns off lights that transition from Unavailable or Unknown state directly to On state. This is useful for lights that turn on unexpectedly after power restoration or connection recovery.
+  domain: automation
+  input:
+    target_lights:
+      name: Lights
+      description: The light(s) to monitor and automatically turn off when they turn on after being unavailable
+      selector:
+        entity:
+          domain:
+          - light
+          multiple: true
+
+trigger:
+  platform: state
+  entity_id: !input 'target_lights'
+  to: 'on'
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ trigger.from_state.state in ['unavailable', 'unknown'] }}
+
+action:
+  - service: light.turn_off
+    data:
+      entity_id: '{{ trigger.entity_id }}'
+
+mode: parallel
+max: 100
