@@ -8,6 +8,7 @@ recorder:
     domains:
       - update
       - media_player
+      - binary_sensor
     entity_globs:
       - sensor.sun*
       - sensor.am405x*
@@ -21,7 +22,9 @@ recorder:
       - sensor.last_boot # Comes from 'systemmonitor' sensor platform
       - sun.sun # Don't record sun data
     event_types:
-      - call_service # Don't record service calls
+      - call_service
+      - service_executed
+      - state_changed
 
 http:
   use_x_forwarded_for: true
@@ -50,12 +53,3 @@ zha:
   enable_quirks: true
   custom_quirks_path: /config/custom_zha_quirks
 battery_notes:
-
-command_line:
-  - sensor:
-      name: USB Raw Output
-      unique_id: usb_raw_output
-      command: "lsusb | grep '10c4:ea60'"
-      scan_interval: 30
-      command_timeout: 10
-      icon: mdi:usb

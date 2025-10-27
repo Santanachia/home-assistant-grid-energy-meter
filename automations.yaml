@@ -512,38 +512,6 @@
     target:
       entity_id: light.led_weroniki
   mode: single
-- id: '1761134064888'
-  alias: USB Restart
-  description: ''
-  triggers:
-  - trigger: state
-    entity_id:
-    - binary_sensor.usb_status
-    from: 'on'
-  conditions: []
-  actions:
-  - action: hassio.addon_restart
-    data:
-      addon: b7de79b2_usbip
-  - delay:
-      hours: 0
-      minutes: 0
-      seconds: 5
-      milliseconds: 0
-  - if:
-    - condition: not
-      conditions:
-      - condition: state
-        entity_id: binary_sensor.usb_status
-        state: 'on'
-    then:
-    - action: notify.mobile_app_xiaomimi10
-      metadata: {}
-      data:
-        data:
-          '[object Object]':
-        message: USB not connected
-  mode: single
 - id: '1761309776663'
   alias: Default LED Sypialnia
   description: ''
