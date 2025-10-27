@@ -63,12 +63,11 @@
     metadata: {}
     data:
       brightness_pct: 50
-      transition: 3
+      transition: 10
     target:
       entity_id:
       - light.salon_l
       - light.salon_r
-      - light.smart_socket
   mode: single
 - id: '1700514452988'
   alias: Pora spać
@@ -147,7 +146,6 @@
       entity_id:
       - light.salon_l
       - light.salon_r
-      - light.smart_socket
   mode: single
 - id: '1717517372187'
   alias: Let's Encrypt
@@ -473,8 +471,8 @@
     trigger: sun
   conditions:
   - condition: state
-    entity_id: sensor.solaredge_status
-    state: unknown
+    entity_id: sensor.solaredge_current_power
+    state: unavailable
     for:
       hours: 0
       minutes: 5
@@ -482,7 +480,7 @@
   actions:
   - data:
       title: SolarEdge is offline
-      message: '{{ states(''sensor.solaredge_status'') }}'
+      message: No data available from SolarEdge API
       data:
         push:
           sound:
@@ -550,7 +548,7 @@
   alias: Default LED Sypialnia
   description: ''
   use_blueprint:
-    path: Noblewolf/lights.yaml
+    path: Santanachia/default_lights_brightness.yaml
     input:
       target_lights:
       - light.led_sypialnia

@@ -16,24 +16,6 @@ template:
         device_class: water
         state_class: total_increasing
 
-alert:
-  solaredge_overvoltage:
-    name: "SolarEdge (Overvoltage Alert)"
-    message: "Napięcie w sieci: {{ [float(states('sensor.solaredge_ac_voltage_an')), float(states('sensor.solaredge_ac_voltage_bn')), float(states('sensor.solaredge_ac_voltage_cn'))] | max }} V"
-    entity_id: binary_sensor.solaredge_overvoltage
-    repeat:
-      - 15
-      - 30
-      - 60
-    can_acknowledge: true
-    skip_first: false
-    notifiers:
-      - mobile_app_xiaomimi10
-    data:
-      AN: "{{ states('sensor.solaredge_ac_voltage_an') }} [V]"
-      BN: "{{ states('sensor.solaredge_ac_voltage_bn') }} [V]"
-      CN: "{{ states('sensor.solaredge_ac_voltage_cn') }} [V]"
-
 # SNMP sensors for PowerWalker UPS (PowerMaster Plus)
 sensor:
   # Basic UPS Information
