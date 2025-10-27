@@ -1,0 +1,172 @@
+[
+    {
+        "id": "boiler_pump_flow",
+        "type": "tab",
+        "label": "Boiler Pump Control",
+        "disabled": false,
+        "info": "Sterowanie pompą kotła CO na podstawie stanu zaworów i zapotrzebowania na ciepło"
+    },
+    {
+        "id": "valve_trigger",
+        "type": "server-state-changed",
+        "z": "boiler_pump_flow",
+        "name": "Valve States Change",
+        "server": "efc45955.278178",
+        "version": 6,
+        "outputs": 1,
+        "exposeAsEntityConfig": "",
+        "entities": {
+            "entity": [],
+            "substring": [],
+            "regex": [
+                "number\\.grzejnik_.*_valve_state"
+            ]
+        },
+        "outputInitially": true,
+        "stateType": "str",
+        "ifState": "",
+        "ifStateType": "",
+        "outputOnlyOnStateChange": false,
+        "for": "",
+        "forType": "",
+        "ignorePrevStateNull": false,
+        "ignorePrevStateUnknown": false,
+        "ignorePrevStateUnavailable": false,
+        "ignoreCurrentStateUnknown": false,
+        "ignoreCurrentStateUnavailable": false,
+        "outputProperties": [
+            {
+                "property": "payload",
+                "propertyType": "msg",
+                "value": "",
+                "valueType": "entityState"
+            },
+            {
+                "property": "topic",
+                "propertyType": "msg",
+                "value": "",
+                "valueType": "triggerId"
+            }
+        ],
+        "entityId": [
+            "number.grzejnik_",
+            "valve_state"
+        ],
+        "x": 130,
+        "y": 120,
+        "wires": [
+            [
+                "check_conditions"
+            ]
+        ]
+    },
+    {
+        "id": "temp_trigger",
+        "type": "server-state-changed",
+        "z": "boiler_pump_flow",
+        "name": "Temperature Changes",
+        "server": "efc45955.278178",
+        "version": 6,
+        "outputs": 1,
+        "exposeAsEntityConfig": "",
+        "entities": {
+            "entity": [],
+            "substring": [],
+            "regex": [
+                "sensor\\.avg_temp_.*|sensor\\.termometr_temperature|weather.zaciszna"
+            ]
+        },
+        "outputInitially": true,
+        "stateType": "str",
+        "ifState": "",
+        "ifStateType": "",
+        "outputOnlyOnStateChange": false,
+        "for": "",
+        "forType": "",
+        "ignorePrevStateNull": false,
+        "ignorePrevStateUnknown": false,
+        "ignorePrevStateUnavailable": false,
+        "ignoreCurrentStateUnknown": false,
+        "ignoreCurrentStateUnavailable": false,
+        "outputProperties": [
+            {
+                "property": "payload",
+                "propertyType": "msg",
+                "value": "",
+                "valueType": "entityState"
+            }
+        ],
+        "entityId": [
+            "sensor.avg_temp_",
+            "sensor.termometr_temperature",
+            "weather.zaciszna"
+        ],
+        "x": 130,
+        "y": 180,
+        "wires": [
+            [
+                "check_conditions"
+            ]
+        ]
+    },
+    {
+        "id": "check_conditions",
+        "type": "function",
+        "z": "boiler_pump_flow",
+        "name": "Check Conditions",
+        "func": "const states = global.get('homeassistant.homeAssistant.states');\n\n// Helper functions\nconst getState = (entityId) => states[entityId]?.state;\nconst getStateFloat = (entityId) => parseFloat(getState(entityId)) || 0;\n\n// Get outdoor temperature\nlet outdoorTemp = getState('sensor.termometr_temperature');\nif (outdoorTemp === 'unavailable' || outdoorTemp === 'unknown') {\n    outdoorTemp = states['weather.zaciszna']?.attributes?.temperature;\n}\noutdoorTemp = parseFloat(outdoorTemp) || 0;\n\n// Calculate total valve state from individual valves\nconst valveStates = Object.entries(states)\n    .filter(([entityId]) => entityId.startsWith('number.grzejnik_') && entityId.endsWith('_valve_state'))\n    .map(([, state]) => parseFloat(state.state) || 0);\n\nconst valveState = valveStates.reduce((sum, state) => sum + state, 0);\n\n// Check if any room needs heating\nconst rooms = ['gabinet', 'weroniki', 'krystiana', 'sypialnia', 'salon'];\nconst needsHeating = rooms.some(room => {\n    const currentTemp = getStateFloat(`sensor.avg_temp_${room}`);\n    const targetTemp = getStateFloat(`var.target_temp_${room}`);\n    return currentTemp < targetTemp;\n});\n\n// Main conditions check\nconst shouldPumpRun = \n    outdoorTemp < 15 && \n    valveState > 15 && \n    needsHeating;\n\n// Set node status\nconst statusParams = {\n    temp: outdoorTemp.toFixed(1),\n    valve: valveState.toFixed(0),\n    heating: needsHeating ? 'needed' : 'not needed'\n};\nnode.status({\n    fill: shouldPumpRun ? 'green' : 'grey',\n    shape: 'dot',\n    text: `${statusParams.temp}°C, valve: ${statusParams.valve}%, ${statusParams.heating}`\n});\n\n// Return command\nreturn {\n    payload: {\n        command: shouldPumpRun ? 'turn_on' : 'turn_off'\n    }\n};",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 150,
+        "wires": [
+            [
+                "control_pump"
+            ]
+        ]
+    },
+    {
+        "id": "control_pump",
+        "type": "api-call-service",
+        "z": "boiler_pump_flow",
+        "name": "Control Pump",
+        "server": "efc45955.278178",
+        "version": 5,
+        "debugenabled": false,
+        "areaId": [],
+        "deviceId": [],
+        "entityId": [
+            "switch.pompa_kotla"
+        ],
+        "data": "",
+        "dataType": "jsonata",
+        "mergeContext": "",
+        "mustacheAltTags": false,
+        "outputProperties": [],
+        "queue": "none",
+        "domain": "switch",
+        "service": "{{payload.command}}",
+        "x": 670,
+        "y": 150,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "efc45955.278178",
+        "type": "server",
+        "name": "Home Assistant",
+        "addon": true,
+        "rejectUnauthorizedCerts": true,
+        "ha_boolean": "",
+        "connectionDelay": false,
+        "cacheJson": false,
+        "heartbeat": false,
+        "heartbeatInterval": "",
+        "statusSeparator": "",
+        "enableGlobalContextStore": false
+    }
+]
