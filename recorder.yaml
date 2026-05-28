@@ -1,0 +1,33 @@
+db_url: !secret mariadb_url
+exclude:
+  domains:
+    - update
+    - media_player
+    - binary_sensor
+    - image
+    - button
+    - camera
+  entity_globs:
+    - sensor.sun*
+    - sensor.am405x*
+    - sensor.myups*
+    - sensor.watchman*
+    - weather.*
+    - sensor.*_lqi*          # Zigbee signal diagnostics
+    - sensor.total_up*
+    - sensor.total_down*
+    - sensor.*_upload_speed
+    - sensor.*_download_speed
+    - sensor.living_room_up
+    - sensor.living_room_down
+    - sensor.p1s_wi_fi_signal  # Bambu P1S WiFi signal
+    - sensor.network_ups_tools_cpu_percent
+    - sensor.memory_use*         # system_monitor
+    - sensor.processor_*         # system_monitor
+    - sensor.node_red_*          # node_red_companion
+  entities:
+    - sensor.last_boot # Comes from 'systemmonitor' sensor platform
+    - sun.sun # Don't record sun data
+  event_types:
+    - call_service
+    - service_executed

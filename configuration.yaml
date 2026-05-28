@@ -2,36 +2,13 @@
 default_config:
 system_health:
 
-recorder:
-  db_url: !secret mariadb_url
-  exclude:
-    domains:
-      - update
-      - media_player
-      - binary_sensor
-    entity_globs:
-      - sensor.sun*
-      - sensor.am405x*
-      - sensor.myups*
-      - sensor.m2007j3sy*
-      - sensor.xiaomi*
-      - sensor.oneplus*
-      - sensor.watchman*
-      - weather.*
-    entities:
-      - sensor.last_boot # Comes from 'systemmonitor' sensor platform
-      - sun.sun # Don't record sun data
-    event_types:
-      - call_service
-      - service_executed
-      - state_changed
+recorder: !include recorder.yaml
 
 http:
-  use_x_forwarded_for: true
-  trusted_proxies:
-    - 172.30.33.0/24
-  ssl_certificate: /ssl/fullchain.pem
-  ssl_key: /ssl/privkey.pem
+    use_x_forwarded_for: true
+    trusted_proxies:
+      - 172.30.32.0/24
+      - 172.30.33.0/24
 
 automation: !include automations.yaml
 script: !include scripts.yaml
@@ -40,6 +17,7 @@ homeassistant:
   packages: !include_dir_named packages
   allowlist_external_dirs:
     - /config/www
+    - "/config"
 
 # rest_command: !include rest.yaml
 
@@ -52,4 +30,3 @@ sonoff:
 zha:
   enable_quirks: true
   custom_quirks_path: /config/custom_zha_quirks
-battery_notes:
