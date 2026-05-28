@@ -25,10 +25,10 @@
         "outputInitially": true,
         "stateType": "str",
         "ifState": "",
-        "ifStateType": "",
+        "ifStateType": "str",
         "outputOnlyOnStateChange": false,
         "for": "",
-        "forType": "",
+        "forType": "num",
         "ignorePrevStateNull": false,
         "ignorePrevStateUnknown": false,
         "ignorePrevStateUnavailable": false,
@@ -56,7 +56,7 @@
         "y": 120,
         "wires": [
             [
-                "check_conditions"
+                "84488be4ddcd62ff"
             ]
         ]
     },
@@ -70,19 +70,22 @@
         "outputs": 1,
         "exposeAsEntityConfig": "",
         "entities": {
-            "entity": [],
+            "entity": [
+                "sensor.termometr_temperature",
+                "weather.zaciszna"
+            ],
             "substring": [],
             "regex": [
-                "sensor\\.avg_temp_.*|sensor\\.termometr_temperature|weather.zaciszna"
+                "sensor\\.avg_temp_.*"
             ]
         },
         "outputInitially": true,
         "stateType": "str",
         "ifState": "",
-        "ifStateType": "",
+        "ifStateType": "str",
         "outputOnlyOnStateChange": false,
         "for": "",
-        "forType": "",
+        "forType": "num",
         "ignorePrevStateNull": false,
         "ignorePrevStateUnknown": false,
         "ignorePrevStateUnavailable": false,
@@ -92,7 +95,7 @@
             {
                 "property": "payload",
                 "propertyType": "msg",
-                "value": "",
+                "value": "string",
                 "valueType": "entityState"
             }
         ],
@@ -105,26 +108,7 @@
         "y": 180,
         "wires": [
             [
-                "check_conditions"
-            ]
-        ]
-    },
-    {
-        "id": "check_conditions",
-        "type": "function",
-        "z": "boiler_pump_flow",
-        "name": "Check Conditions",
-        "func": "const states = global.get('homeassistant.homeAssistant.states');\n\n// Helper functions\nconst getState = (entityId) => states[entityId]?.state;\nconst getStateFloat = (entityId) => parseFloat(getState(entityId)) || 0;\n\n// Get outdoor temperature\nlet outdoorTemp = getState('sensor.termometr_temperature');\nif (outdoorTemp === 'unavailable' || outdoorTemp === 'unknown') {\n    outdoorTemp = states['weather.zaciszna']?.attributes?.temperature;\n}\noutdoorTemp = parseFloat(outdoorTemp) || 0;\n\n// Calculate total valve state from individual valves\nconst valveStates = Object.entries(states)\n    .filter(([entityId]) => entityId.startsWith('number.grzejnik_') && entityId.endsWith('_valve_state'))\n    .map(([, state]) => parseFloat(state.state) || 0);\n\nconst valveState = valveStates.reduce((sum, state) => sum + state, 0);\n\n// Check if any room needs heating\nconst rooms = ['gabinet', 'weroniki', 'krystiana', 'sypialnia', 'salon'];\nconst needsHeating = rooms.some(room => {\n    const currentTemp = getStateFloat(`sensor.avg_temp_${room}`);\n    const targetTemp = getStateFloat(`var.target_temp_${room}`);\n    return currentTemp < targetTemp;\n});\n\n// Main conditions check\nconst shouldPumpRun = \n    outdoorTemp < 15 && \n    valveState > 15 && \n    needsHeating;\n\n// Set node status\nconst statusParams = {\n    temp: outdoorTemp.toFixed(1),\n    valve: valveState.toFixed(0),\n    heating: needsHeating ? 'needed' : 'not needed'\n};\nnode.status({\n    fill: shouldPumpRun ? 'green' : 'grey',\n    shape: 'dot',\n    text: `${statusParams.temp}°C, valve: ${statusParams.valve}%, ${statusParams.heating}`\n});\n\n// Return command\nreturn {\n    payload: {\n        command: shouldPumpRun ? 'turn_on' : 'turn_off'\n    }\n};",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 400,
-        "y": 150,
-        "wires": [
-            [
-                "control_pump"
+                "84488be4ddcd62ff"
             ]
         ]
     },
@@ -134,25 +118,124 @@
         "z": "boiler_pump_flow",
         "name": "Control Pump",
         "server": "efc45955.278178",
-        "version": 5,
+        "version": 7,
         "debugenabled": false,
+        "action": "switch.{{payload.command}}",
+        "floorId": [],
         "areaId": [],
         "deviceId": [],
         "entityId": [
-            "switch.pompa_kotla"
+            "switch.wifi_smart_switch",
+            "switch.quectel_matter_product"
         ],
+        "labelId": [],
         "data": "",
         "dataType": "jsonata",
         "mergeContext": "",
         "mustacheAltTags": false,
         "outputProperties": [],
         "queue": "none",
+        "blockInputOverrides": false,
         "domain": "switch",
-        "service": "{{payload.command}}",
-        "x": 670,
-        "y": 150,
+        "service": "{{payload",
+        "x": 580,
+        "y": 140,
         "wires": [
             []
+        ]
+    },
+    {
+        "id": "7d7c42ff676f511d",
+        "type": "comment",
+        "z": "boiler_pump_flow",
+        "name": "═══════════════════ Kocioł CO i pompa podłogowa ═══════════════════",
+        "info": "Loads and maintains HVAC configuration from JSON file",
+        "x": 320,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "086d56c59c9b6fbd",
+        "type": "server-state-changed",
+        "z": "boiler_pump_flow",
+        "name": "Pora Roku Change",
+        "server": "efc45955.278178",
+        "version": 6,
+        "outputs": 1,
+        "exposeAsEntityConfig": "",
+        "entities": {
+            "entity": [
+                "input_select.pora_roku"
+            ],
+            "substring": [],
+            "regex": []
+        },
+        "outputInitially": true,
+        "stateType": "str",
+        "ifState": "",
+        "ifStateType": "str",
+        "outputOnlyOnStateChange": true,
+        "for": "",
+        "forType": "num",
+        "ignorePrevStateNull": false,
+        "ignorePrevStateUnknown": false,
+        "ignorePrevStateUnavailable": false,
+        "ignoreCurrentStateUnknown": true,
+        "ignoreCurrentStateUnavailable": true,
+        "outputProperties": [
+            {
+                "property": "payload",
+                "propertyType": "msg",
+                "value": "",
+                "valueType": "entityState"
+            }
+        ],
+        "x": 130,
+        "y": 240,
+        "wires": [
+            [
+                "84488be4ddcd62ff"
+            ]
+        ]
+    },
+    {
+        "id": "84488be4ddcd62ff",
+        "type": "function",
+        "z": "boiler_pump_flow",
+        "name": "Check Conditions",
+        "func": "const states = global.get('homeassistant.homeAssistant.states');\n\n// Force pump off during summer\nconst poraRoku = states['input_select.pora_roku']?.state;\nif (poraRoku === 'Lato') {\n    node.status({fill: 'yellow', shape: 'dot', text: 'Lato → pompa off'});\n    return { payload: { command: 'turn_off' } };\n}\n\n// Helper functions\nconst getState = (entityId) => states[entityId]?.state;\nconst getStateFloat = (entityId) => parseFloat(getState(entityId)) || 0;\n\n// Get outdoor temperature\nlet outdoorTemp = getState('sensor.termometr_temperature');\nif (outdoorTemp === 'unavailable' || outdoorTemp === 'unknown') {\n    outdoorTemp = states['weather.zaciszna']?.attributes?.temperature;\n}\noutdoorTemp = parseFloat(outdoorTemp) || 0;\n\n// Calculate total valve state from individual valves\nconst valveStates = Object.entries(states)\n    .filter(([entityId]) => entityId.startsWith('number.grzejnik_') && entityId.endsWith('_valve_state'))\n    .map(([, state]) => parseFloat(state.state) || 0);\n\nconst valveState = valveStates.reduce((sum, state) => sum + state, 0);\n\n// Check if any room needs heating\nconst rooms = ['gabinet', 'weroniki', 'krystiana', 'sypialnia', 'salon', 'lazienka'];\nconst needsHeating = rooms.some(room => {\n    const currentTemp = getStateFloat(`sensor.avg_temp_${room}`);\n    const targetTemp = getStateFloat(`var.target_temp_${room}`);\n    return currentTemp < targetTemp;\n});\n\n// Main conditions check\nconst shouldPumpRun = \n    (outdoorTemp < 15 || poraRoku === 'Zima') && \n    valveState > 15 && \n    needsHeating;\n\n// Set node status\nconst statusParams = {\n    temp: outdoorTemp.toFixed(1),\n    valve: valveState.toFixed(0),\n    heating: needsHeating ? 'needed' : 'not needed'\n};\nnode.status({\n    fill: shouldPumpRun ? 'green' : 'grey',\n    shape: 'dot',\n    text: `${statusParams.temp}°C, valve: ${statusParams.valve}%, ${statusParams.heating}`\n});\n\n// Return command\nreturn {\n    payload: {\n        command: shouldPumpRun ? 'turn_on' : 'turn_off'\n    }\n};",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 390,
+        "y": 140,
+        "wires": [
+            [
+                "check_state_change"
+            ]
+        ]
+    },
+    {
+        "id": "check_state_change",
+        "type": "function",
+        "z": "boiler_pump_flow",
+        "name": "Skip If Already Set",
+        "func": "const states = global.get('homeassistant.homeAssistant.states');\nconst command = msg.payload.command;\n\n// Check current state of both pump entities\nconst pumpEntities = ['switch.wifi_smart_switch', 'switch.quectel_matter_product'];\nconst desiredState = command === 'turn_on' ? 'on' : 'off';\n\nconst alreadyInState = pumpEntities.every(entityId => {\n    const currentState = states[entityId]?.state;\n    return currentState === desiredState;\n});\n\nif (alreadyInState) {\n    node.status({fill: 'blue', shape: 'ring', text: `already ${desiredState} — skipped`});\n    return null;\n}\n\nnode.status({fill: 'green', shape: 'dot', text: `→ ${command}`});\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 200,
+        "wires": [
+            [
+                "control_pump"
+            ]
         ]
     },
     {
@@ -162,11 +245,19 @@
         "addon": true,
         "rejectUnauthorizedCerts": true,
         "ha_boolean": "",
-        "connectionDelay": false,
+        "connectionDelay": true,
         "cacheJson": false,
-        "heartbeat": false,
-        "heartbeatInterval": "",
+        "heartbeat": true,
+        "heartbeatInterval": "30",
         "statusSeparator": "",
-        "enableGlobalContextStore": false
+        "enableGlobalContextStore": true
+    },
+    {
+        "id": "5766c7d2b2391623",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-home-assistant-websocket": "0.80.3"
+        }
     }
 ]

@@ -33,8 +33,8 @@
           "supports_off": true
         },
         "climate.grzejnik_krystiana": {
-          "supports_preset": true,
-          "supports_off": false,
+          "supports_preset": false,
+          "supports_off": true,
           "hvac_mode": "heat_only"
         }
       }
@@ -79,7 +79,6 @@
         "climate.klima_gabinet": {
           "device_id": "f5d0b05a9ab57b2f348ecd7417a3ce3f",
           "quiet_switch": "switch.klima_gabinet_quiet",
-          "xfan_switch": "switch.klima_gabinet_xfan",
           "hvac_mode": "heat_and_cool",
           "supports_preset": false,
           "supports_off": true,
@@ -89,6 +88,11 @@
             "start_time": "07:50:00",
             "end_time": "15:30:00"
           }
+        },
+        "climate.grzejnik_gabinet": {
+          "supports_preset": false,
+          "supports_off": true,
+          "hvac_mode": "heat_only"
         }
       }
     },
@@ -110,6 +114,12 @@
     "winter_threshold": 15,
     "summer_threshold": 22,
     "home_zone": "zone.home",
-    "quiet_mode_hysteresis": 1
+    "quiet_mode_hysteresis": 1,
+    "radiator_heating_offset": 2,
+    "ac_delay_thresholds": [
+      { "deficit": 3.0, "delay_minutes": 0  },
+      { "deficit": 2.0, "delay_minutes": 10 },
+      { "deficit": 1.0, "delay_minutes": 30 }
+    ]
   }
 }

@@ -1,442 +1,475 @@
-# Instrukcja migracji HVAC z Home Assistant do Node-RED
+# HVAC Control v2 – Dokumentacja Flow Node-RED
 
-## 📋 Przegląd
-
-Ten dokument opisuje jak przenieść automatyzacje HVAC z Home Assistant YAML do Node-RED.
-
-**Zastępowane automatyzacje:**
-
-- ✅ Auto HVAC Salon (id: 1671263393584)
-- ✅ Auto HVAC Krystiana (id: 1671295337992)
-- ✅ Auto HVAC Weroniki (id: 1671296120028)
-- ✅ Auto HVAC Sypialnia (id: 1671297430711)
-- ✅ Auto HVAC Gabinet (id: 1671297713339)
-- ✅ Auto Temp Salon
-- ✅ Auto Temp Krystiana
-- ✅ Auto Temp Weroniki
-- ✅ Auto Temp Sypialnia
-- ✅ Auto Temp Gabinet
-- ✅ Auto Temp Łazienka
-
-**Zastępowane helpery:**
-
-- ✅ sensor.avg_temp_salon
-- ✅ sensor.avg_temp_krystiana
-- ✅ sensor.avg_temp_weroniki
-- ✅ sensor.avg_temp_sypialnia
-- ✅ sensor.avg_temp_gabinet
-- ✅ sensor.avg_temp_lazienka
-- ✅ sensor.docelowa_temperatura_salon
-- ✅ sensor.docelowa_temperatura_krystiana
-- ✅ sensor.docelowa_temperatura_weroniki
-- ✅ sensor.docelowa_temperatura_sypialnia
-- ✅ sensor.docelowa_temperatura_gabinet
-- ✅ sensor.docelowa_temperatura_lazienka
-
-**Korzyści:**
-
-- 🎯 Jedna uniwersalna logika zamiast 5 identycznych automatyzacji
-- 🔧 Łatwiejsza konfiguracja i utrzymanie
-- 📊 Wizualizacja logiki w Node-RED
-- ⚡ Szybsze wprowadzanie zmian
-- 📝 Centralna konfiguracja w pliku JSON
+> **Ważne:** Ten plik jest dokumentacją flow `hvac_control_flow.json`.  
+> Przy każdej edycji flow należy zaktualizować ten plik.
 
 ---
 
-## BACKUP istniejącego flow (jeśli aktualizujesz):
+## Architektura ogólna
 
-**WAŻNE:** Jeśli masz już działający flow HVAC, zrób backup PRZED aktualizacją!
+Flow podzielony jest na dwie niezależne sekcje działające równolegle, co eliminuje race conditions:
 
-1. W Node-RED otwórz zakładkę **"HVAC Control"** (lub jak się nazywa)
-2. Zaznacz wszystkie węzły (Ctrl+A / Cmd+A)
-3. Kliknij **Menu → Export**
-4. Wybierz **Download**
-5. Zapisz jako `hvac_control_flow_BACKUP_2025-10-22.json`
-6. Przechowaj w bezpiecznym miejscu (np. `/config/backups/`)
+1. **SECTION 1: TEMPERATURE CONTROL** – oblicza i ustawia docelową temperaturę dla każdego pokoju
+2. **SECTION 2: HVAC MODE CONTROL** – zarządza trybami pracy (heat/cool/off) i quiet mode, z osobnymi ścieżkami dla klimatyzacji i grzejników
 
-Teraz możesz bezpiecznie aktualizować!
+Obie sekcje korzystają ze wspólnej konfiguracji przechowywanej w `flow context` pod kluczem `hvac_config`, ładowanej z pliku `hvac_rooms_config.json`.
 
 ---
 
-## 📥 Krok 4: Import flow do Node-RED
+## SEKCJA KONFIGURACYJNA
 
-### 4A. Nowa instalacja (pierwsze uruchomienie):
+### Wyzwalacze inicjalizacji
+- **Initialize on Deploy** – uruchamia się 10 sekund po wdrożeniu flow
+- **Home Assistant Started** – uruchamia się po starcie HA (event `homeassistant_started`)
 
-1. Otwórz Node-RED (zazwyczaj `http://homeassistant.local:1880`)
-2. Kliknij **Menu** (3 paski w prawym górnym rogu) → **Import**
-3. Kliknij **select a file to import**
-4. Wybierz `/config/node-red/hvac_control_flow.json`
-5. Kliknij **Import**
-6. Zobaczysz nową zakładkę **"HVAC Control"**
+### Przepływ ładowania konfiguracji
+1. **Read hvac_rooms_config.json** – odczytuje plik JSON z dysku
+2. **Parse JSON** – parsuje treść pliku do obiektu
+3. **Store Config in Flow Context** – waliduje strukturę, wczytuje stany z HA i zapisuje do flow context
 
-### 4B. Aktualizacja istniejącego flow:
-
-Jeśli już masz działający flow i chcesz go zaktualizować:
-
-**Metoda 1: Zastąpienie całego flow (ZALECANE)**
-
-1. W Node-RED otwórz zakładkę **"HVAC Control"**
-2. Zaznacz wszystkie węzły (Ctrl+A lub Cmd+A)
-3. Naciśnij **Delete**
-4. Kliknij **Menu → Import**
-5. Wybierz `/config/node-red/hvac_control_flow.json`
-6. Kliknij **Import**
-7. **WAŻNE:** Skonfiguruj ponownie połączenie z Home Assistant (patrz Krok 5)
-8. Kliknij **Deploy**
-
-**Metoda 2: Usunięcie zakładki i reimport (dla pewności)**
-
-1. Kliknij podwójnie na nazwę zakładki **"HVAC Control"**
-2. Kliknij **Delete** (czerwony przycisk)
-3. Potwierdź usunięcie
-4. Teraz wykonaj kroki z sekcji 4A (import od nowa)
-5. Kliknij **Deploy**
-
-**Uwaga:** Po aktualizacji musisz ponownie skonfigurować serwer Home Assistant w węzłach!
+#### Funkcja: Store Config in Flow Context
+- Waliduje czy config zawiera `rooms` i `global_settings`
+- Sprawdza dostępność stanów HA (`homeassistant.homeAssistant.states`)
+- Dla każdego pokoju odczytuje `input_boolean.auto_hvac_<room>` i ustawia `auto_hvac_enabled`
+- Wczytuje stany chorowania: `input_boolean.weronika_chora`, `input_boolean.krystian_chory`
+- Aktualizuje `isSick` w pokojach `weroniki` i `krystiana`
+- Aktualizuje `sickPeople` w salonie
+- Po załadowaniu wyzwala **obydwie sekcje** jednocześnie
 
 ---
 
-## ⚙️ Krok 5: Konfiguracja Home Assistant Server w Node-RED
+## SEKCJA 1: KONTROLA TEMPERATURY
 
-Dla każdego węzła Home Assistant (czerwone ikony):
+### Wyzwalacze
+| Wyzwalacz | Encje / wzorzec |
+|---|---|
+| **Every 15 min** (cron `0 */15 * * * *`) | – |
+| **Temperature Triggers** | `input_select.ogrzewanie_.*`, `input_number.temp_.*`, `calendar.krystianbielecki16_gmail_com`, `calendar.santanachia_gmail_com`, `calendar.swieta_w_polsce` |
+| **Po załadowaniu konfiguracji** | wyzwalane przez sekcję konfiguracyjną |
 
-1. Kliknij dwukrotnie na węzeł
-2. W polu "Server" kliknij ikonę ołówka
-3. Wpisz:
-   - **Name**: Home Assistant
-   - **Base URL**: `http://homeassistant.local:8123` (lub Twój URL)
-4. Kliknij **Add**
-5. Powtórz dla wszystkich węzłów
-
-**LUB** użyj istniejącej konfiguracji serwera jeśli już masz Node-RED.
-
----
-
-## 🧪 Krok 6: Test flow
-
-1. W Node-RED kliknij **Deploy**
-2. Sprawdź czy nie ma błędów (czerwone ikony pod węzłami)
-3. Włącz debugowanie:
-   - Dodaj węzeł **debug** podłączony do różnych punktów
-   - Obserwuj zakładkę **Debug** po prawej stronie
-
-### Test ręczny:
-
-Kliknij kwadracik po lewej stronie węzła "Initialize on Deploy" aby wymuszić przetworzenie wszystkich pomieszczeń.
-
----
-
-## ⏸️ Krok 7: Wyłączenie starych automatyzacji w Home Assistant
-
-**WAŻNE:** Najpierw przetestuj Node-RED przez kilka dni przed całkowitym usunięciem!
-
-### Tymczasowe wyłączenie (zalecane na początek):
-
-W Home Assistant przejdź do **Settings → Automations & Scenes** i wyłącz:
-
-- [X] Auto HVAC Salon
-- [X] Auto HVAC Krystiana
-- [X] Auto HVAC Weroniki
-- [X] Auto HVAC Sypialnia
-- [X] Auto HVAC Gabinet
-- [X] Auto Temp Salon
-- [X] Auto Temp Krystiana
-- [X] Auto Temp Weroniki
-- [X] Auto Temp Sypialnia
-- [X] Auto Temp Gabinet
-- [X] Auto Temp Łazienka
-
-**Nie usuwaj ich jeszcze!** Zostaw wyłączone przez 1-2 tygodnie.
-
-### Usunięcie helperów template (po testach):
-
-W pliku `/config/configuration.yaml` (lub w osobnych plikach template) usuń sensory:
-
-- `sensor.avg_temp_salon`
-- `sensor.avg_temp_krystiana`
-- `sensor.avg_temp_weroniki`
-- `sensor.avg_temp_sypialnia`
-- `sensor.avg_temp_gabinet`
-- `sensor.avg_temp_lazienka`
-- `sensor.docelowa_temperatura_salon`
-- `sensor.docelowa_temperatura_krystiana`
-- `sensor.docelowa_temperatura_weroniki`
-- `sensor.docelowa_temperatura_sypialnia`
-- `sensor.docelowa_temperatura_gabinet`
-- `sensor.docelowa_temperatura_lazienka`
-
-**Te sensory nie są już potrzebne** - Node-RED oblicza wszystko dynamicznie!
-
-### Trwałe usunięcie (po testach):
-
-Edytuj plik `/config/automations.yaml` i usuń automatyzacje z ID:
-
-- `1671263393584` (Auto HVAC Salon)
-- `1671295337992` (Auto HVAC Krystiana)
-- `1671296120028` (Auto HVAC Weroniki)
-- `1671297430711` (Auto HVAC Sypialnia)
-- `1671297713339` (Auto HVAC Gabinet)
-
-Oraz usuń automatyzacje `Auto Temp *`:
-- Auto Temp Salon
-- Auto Temp Krystiana
-- Auto Temp Weroniki
-- Auto Temp Sypialnia
-- Auto Temp Gabinet
-- Auto Temp Łazienka
-
----
-
-## 🔍 Krok 8: Weryfikacja działania
-
-### Sprawdź logi Node-RED:
-
-1. W zakładce Debug obserwuj aktywność
-2. Zmień temperaturę docelową w jednym z pomieszczeń
-3. Powinieneś zobaczyć wykonywane akcje
-
-### Sprawdź stany urządzeń:
-
-W Home Assistant → **Developer Tools → States** sprawdź:
-
-- Stan klimatyzacji (`climate.klima_*`)
-- Stan przełączników quiet (`switch.klima_*_quiet`)
-- Temperatury aktualne i docelowe
-
----
-
-## 🛠️ Dostosowywanie konfiguracji
-
-### Zmiana parametrów - TERAZ WBUDOWANE W FLOW!
-
-**Konfiguracja jest teraz częścią flow Node-RED.** Aby ją zmienić:
-
-1. W Node-RED kliknij dwukrotnie na węzeł **"Load Config (Embedded)"**
-2. W oknie edycji zobaczysz kod JavaScript z obiektem `config`
-3. Edytuj wartości bezpośrednio w kodzie
-4. Kliknij **Done**
-5. Kliknij **Deploy**
-6. Kliknij węzeł **"Initialize on Deploy"** aby załadować nową konfigurację
-
-### Przykład - zmiana progów temperatur:
-
-W węźle znajdź sekcję:
-
-```javascript
-"global_settings": {
-  "outdoor_temp_sensor": "sensor.termometr_temperature",
-  "outdoor_temp_fallback": "weather.zaciszna",
-  "outdoor_temp_fallback_attribute": "temperature",
-  "winter_threshold": 15,     // ← Zmień próg zimy
-  "summer_threshold": 22,     // ← Zmień próg lata
-  "quiet_mode_hysteresis": 1  // ← Histereza trybu cichego
-}
-```
-
-**Jak działa odczyt temperatury zewnętrznej:**
-
-1. Najpierw próbuje pobrać wartość z `sensor.termometr_temperature`
-2. Jeśli sensor jest niedostępny (`unavailable`/`unknown`), używa `weather.zaciszna` → atrybut `temperature`
-3. To zapewnia ciągłość działania nawet gdy czujnik zewnętrzny jest offline
-
-### Dodanie nowego pomieszczenia:
-
-W pliku `hvac_rooms_config.json` znajdź sekcję `"rooms"` i dodaj:
-
-```json
-"nowy_pokoj": {
-  "name": "Nowy Pokój",
-  "climate_entities": [
-    "climate.klima_nowy",
-    "climate.grzejnik_nowy"
-  ],
-  "quiet_switch": "switch.klima_nowy_quiet",
-  "device_id": "xxx",
-  "hvac_mode": "heat_only",
-  "supports_cool": false
-}
-```
-
-**Ważne:**
-
-- Dodaj przecinek po poprzednim pokoju!
-- Temperatury są pobierane **automatycznie** z `climate_entities` (atrybut `current_temperature`)
-- Temperatura docelowa jest **obliczana dynamicznie** w Node-RED (nie potrzeba sensora)
-- Dodaj odpowiednią funkcję `calculateNowyPokojTemp()` w węźle "Calculate Target Temperature"
-
-### Zmiana harmonogramu Gabinetu (klimatyzacja):
-
-W węźle "Load Config (Embedded)" znajdź sekcję gabinetu i zmień:
-
-```javascript
-"cool_schedule": {
-  "enabled": true,
-  "days": [1, 2, 3, 4, 5],  // 0=niedziela, 1=poniedziałek, 6=sobota
-  "start_time": "07:50:00",  // ← Zmień godzinę rozpoczęcia
-  "end_time": "15:30:00"     // ← Zmień godzinę zakończenia
-}
-```
-
-Po każdej zmianie konfiguracji:
-
-1. Kliknij **Done**
-2. Kliknij **Deploy**
-3. Kliknij węzeł **"Initialize on Deploy"**
-
----
-
-## ℹ️ Jak działa system
-
-### Odczyt temperatury zewnętrznej (outdoor temp):
-
-System wykorzystuje mechanizm **failover** dla temperatury zewnętrznej:
-
-**Triggery (węzeł "Outdoor Temp"):**
-
-- Monitoruje `sensor.termometr_temperature` (główny czujnik)
-- Monitoruje `weather.zaciszna` (backup)
-- Reaguje na zmianę któregokolwiek z nich
-
-**Logika odczytu (węzeł "Get Current State"):**
+### Przepływ
 
 ```
-┌─────────────────────────────────────┐
-│ Próba #1: sensor.termometr_temperature │
-└──────────────┬──────────────────────┘
-               │
-               ├─ Dostępny? ───────────> Użyj tej wartości ✓
-               │
-               └─ Niedostępny/Unknown? 
-                        │
-                        ▼
-         ┌──────────────────────────────┐
-         │ Próba #2: weather.zaciszna   │
-         │ (atrybut: temperature)       │
-         └──────────────────────────────┘
+Wyzwalacz
+  → Trigger All Rooms (Temp)       — tworzy wiadomości dla każdego pokoju
+  → Get Room Config (Temp)         — pobiera konfigurację pokoju + stan auto_hvac
+  → Calculate Target Temperature   — oblicza docelową temperaturę
+  ├─→ Update var.target_temp_*     — zapisuje wynik do encji var.target_temp_<room> w HA
+  └─→ Set Climate Temperatures     — ustawia temperaturę na encjach climate (tylko jeśli różnica > 0.1°C)
+        → Call HA Service (Temp)   → wyzwala Sekcję 2 (Mode)
 ```
 
-**Przykłady stanów:**
+### Globalne poziomy temperatur
+Odczytywane z HA (z fallbackami):
+- **Low**: `input_number.temp_low` (fallback: 16°C)
+- **Mid**: `input_number.temp_mid` (fallback: 19°C)
+- **Comfort**: `input_number.temp_comfort` (fallback: 21°C)
 
-- `sensor.termometr_temperature = 18.5` → używa 18.5°C
-- `sensor.termometr_temperature = unavailable` → sprawdza `weather.zaciszna.temperature`
-- `sensor.termometr_temperature = unknown` → sprawdza `weather.zaciszna.temperature`
-
-To zapewnia, że system:
-
-1. **Reaguje na zmiany** obu sensorów
-2. **Zawsze ma dostęp** do temperatury zewnętrznej
-3. **Automatycznie przełącza się** na backup gdy główny czujnik offline
-
-### Logika sezonowa:
-
-- **Zima** (outdoor temp < 15°C): Tryb ogrzewania (heat)
-- **Lato** (outdoor temp > 22°C): Tryb klimatyzacji (cool) - tylko Gabinet
-- **Przejściowy** (15-22°C): System wyłączony
+### Warunki globalne
+- `homeOccupancy` – liczba osób w strefie `zone.home`
+- `isWeekend` – sobota/niedziela LUB święto wg `calendar.swieta_w_polsce`
+- `krystianChory` – `input_boolean.krystian_chory === 'on'`
+- `weronikaChora` – `input_boolean.weronika_chora === 'on'`
+- `goscie` – `input_boolean.goscie === 'on'`
 
 ---
 
-## 🐛 Rozwiązywanie problemów
+### Obliczanie temperatury – pokój po pokoju
 
-### Błąd: "HVAC config not loaded"
+#### Salon (`input_select.ogrzewanie_salon`)
 
-**Rozwiązanie:**
+| Tryb | Warunek | Temperatura |
+|---|---|---|
+| Comfort | zawsze | Comfort |
+| Eco | zawsze | Low |
+| Auto | poza 6:00–22:00 | Low |
+| Auto | nikt w domu | Low |
+| Auto | ktoś chory LUB goście, 7:00–20:00 | Comfort |
+| Auto | wieczór: weekend 6:00–20:00 / dzień roboczy 15:45–20:00 | Comfort |
+| Auto | pozostałe godziny | Mid |
 
-1. Sprawdź czy węzeł "Load Config (Embedded)" istnieje w flow
-2. Kliknij na niego i sprawdź czy zawiera kod z obiektem `config`
-3. Kliknij węzeł "Initialize on Deploy" aby załadować konfigurację
-4. Sprawdź w zakładce Debug czy nie ma innych błędów
+#### Pokój Krystiana (`input_select.ogrzewanie_krystian`)
 
-### Automatyzacja nie reaguje na zmiany
+> `climate.grzejnik_krystiana` – obsługuje wyłącznie tryby **heat/off** (`supports_preset: false`, `supports_off: true`).
 
-**Rozwiązanie:**
 
-1. Sprawdź czy węzły "state-changed" są podłączone do serwera HA
-2. Włącz debug i obserwuj czy przychodzą zdarzenia
-3. Sprawdź filtry entity_id w węzłach
+| Tryb | Warunek | Temperatura |
+|---|---|---|
+| Comfort | poranek szkolny 6:00–7:15 (nie weekend) | Comfort + 1°C |
+| Comfort | pozostałe | Comfort |
+| Eco | zawsze | Low |
+| Auto | nikt w domu LUB aktywny event kalendarza `krystianbielecki16` | Low |
+| Auto | godziny szkolne 7:15–13:30 (śr/pt) lub 7:15–15:30 (inne dni), nie chory, nie weekend | Low |
+| Auto | poranek szkolny 6:00–7:15 | Comfort + 1°C |
+| Auto | wieczór roboczy 15:30–21:30 LUB weekend 6:00–21:30 | Comfort |
+| Auto | pozostałe | Mid |
 
-### Klimatyzacja włącza się w nocy (Gabinet)
+> Godziny końca szkoły: środa i piątek → 13:30, pozostałe dni → 15:30
 
-**Rozwiązanie:**
-Sprawdź harmonogram w JSON - `cool_schedule.start_time` i `end_time`
+#### Pokój Weroniki (`input_select.ogrzewanie_weronika`)
 
----
+| Tryb | Warunek | Temperatura |
+|---|---|---|
+| Comfort | poranek szkolny 6:00–7:15 (nie weekend) | Comfort + 1°C |
+| Comfort | pozostałe | Comfort |
+| Eco | zawsze | Low |
+| Auto | nikt w domu LUB godziny szkolne 7:15–15:30 (nie chora, nie weekend) | Low |
+| Auto | poranek szkolny 6:00–7:15 | Comfort + 1°C |
+| Auto | wieczór roboczy 15:30–21:30 LUB weekend 6:00–21:30 | Comfort |
+| Auto | pozostałe | Mid |
 
-## 📊 Monitoring
+#### Sypialnia (`input_select.ogrzewanie_sypialnia`)
 
-### Dodaj węzeł debug do monitorowania:
+| Tryb | Warunek | Temperatura |
+|---|---|---|
+| Comfort | poranek 5:20–7:15 (lub 5:20–8:15 w weekend) | Comfort + 1°C |
+| Comfort | pozostałe | Comfort |
+| Eco | zawsze | Low |
+| Auto | nikt w domu LUB godziny robocze 7:15–16:00 (nie weekend) | Low |
+| Auto | poranek (jak wyżej) | Comfort + 1°C |
+| Auto | pozostałe | Mid - 1°C |
 
-1. Przeciągnij węzeł **debug** z palety po lewej
-2. Podłącz do węzła "Determine Season & Action"
-3. Ustaw output na `msg.action` i `msg.season`
-4. Deploy i obserwuj zakładkę Debug
+> Domyślny fallback: Mid - 1°C
 
----
+#### Gabinet (`input_select.ogrzewanie_gabinet`)
 
-## 🔄 Rollback (powrót do starych automatyzacji)
+| Tryb | Warunek | Temperatura |
+|---|---|---|
+| Comfort | zawsze | Comfort |
+| Auto | goście 7:50–19:30 | Comfort |
+| Auto | godziny pracy: ktoś w domu, nie weekend, 7:50–15:30 | Comfort |
+| Auto | aktywny meeting w kalendarzu `santanachia_gmail_com` (ktoś w domu) | Comfort |
+| Auto | goście poza 7:50–19:30 | Mid |
+| Auto | pozostałe | Low |
+| Eco (brak trybu) | – | Low |
 
-Jeśli coś pójdzie nie tak:
+#### Łazienka (bez `input_select`, tylko logika automatyczna)
 
-1. W Node-RED usuń lub wyłącz flow "HVAC Control"
-2. W Home Assistant włącz z powrotem stare automatyzacje
-3. Restart Home Assistant
+| Warunek | Temperatura |
+|---|---|
+| Ktoś w domu, 20:00–22:00 | 24°C |
+| Ktoś w domu i (ktoś chory LUB wieczór: weekend 6:00–20:00 / roboczy 15:45–20:00) | Comfort |
+| Nikt w domu LUB poza 6:00–22:00 | Low |
+| Pozostałe | Mid |
 
----
-
-## ✅ Checklist końcowy
-
-Po pełnej migracji:
-
-- [ ] Node-RED działa przez min. 2 tygodnie bez problemów
-- [ ] Wszystkie pomieszczenia reagują prawidłowo
-- [ ] Tryb quiet działa poprawnie
-- [ ] Klimatyzacja Gabinetu włącza się tylko w określonych godzinach
-- [ ] Usunięte stare automatyzacje z `automations.yaml`
-- [ ] Utworzony backup konfiguracji
-
----
-
-## 💡 Dodatkowe usprawnienia (opcjonalne)
-
-### 1. Dashboard Node-RED dla HVAC:
-
-Użyj `node-red-dashboard` aby stworzyć panel kontrolny z:
-
-- Aktualnymi temperaturami
-- Stanami HVAC
-- Przełącznikami ręcznej kontroli
-
-### 2. Notyfikacje:
-
-Dodaj węzeł `notify` aby otrzymywać powiadomienia gdy:
-
-- Temperatura spadnie poniżej/wzrośnie powyżej progu
-- HVAC nie może osiągnąć docelowej temperatury
-- Wykryto problem z czujnikiem
-
-### 3. Statystyki:
-
-Zbieraj dane o:
-
-- Czasie pracy HVAC w każdym pomieszczeniu
-- Średnich temperaturach
-- Zużyciu energii
+#### Walidacja temperatury
+Każda obliczona temperatura jest sprawdzana: musi mieścić się w przedziale 8–30°C. W razie błędu używany jest fallback 19°C.
 
 ---
 
-## 📞 Wsparcie
+## SEKCJA 2: KONTROLA TRYBU HVAC
 
-W razie problemów:
+### Wyzwalacze
+| Wyzwalacz | Encje / wzorzec |
+|---|---|
+| **Mode Triggers** | `zone.home`, `sensor.termometr_temperature`, `sensor.avg_temp_.*`, `weather.zaciszna` |
+| **Sick State Changes** | `input_boolean.weronika_chora`, `input_boolean.krystian_chory`, `input_boolean.goscie` |
+| **Auto HVAC State Changes** | `input_boolean.auto_hvac_.*` |
+| **Climate Attribute Changes** | `climate.klima_.*`, `climate.grzejnik_.*` – tylko gdy zmieni się atrybut `temperature` (filtr różnicy > 0.1°C) |
+| **07:58 Daily (Gabinet)** | cron `58 07 * * 1-5` – dedykowane dla gabinetu |
+| **Po załadowaniu konfiguracji / po zmianie temperatury** | wyzwalane przez Sekcję 1 |
 
-1. Sprawdź logi Node-RED
-2. Sprawdź logi Home Assistant
-3. Użyj debugowania w Node-RED
-4. Sprawdź czy wszystkie entity_id są poprawne
+### Przepływ
+
+```
+Wyzwalacz
+  → [opcjonalnie] Update Sick State in Config / Handle Auto HVAC Toggle
+  → Trigger All Rooms (Mode)     — tworzy wiadomości dla każdego pokoju
+  → Get Room Config (Mode)       — pobiera konfigurację + odświeża stan auto_hvac
+  → Auto HVAC Enabled? (switch)  — przepuszcza tylko jeśli auto_hvac = ON
+  → Get Current State            — odczytuje temp bieżącą, docelową, zewnętrzną, occupancy
+  → Calculate Season             — wyznacza sezon; output 1 = AC path, output 2 = Radiator path
+  ├─ output 1 → Calculate Action → Set AC Mode & Quiet ─┐
+  └─ output 2 → Set Radiator Mode ──────────────────────┤
+                                                        └→ Call HA Service (Mode)
+```
+
+### Funkcja: Update Sick State in Config
+- Obsługuje `input_boolean.goscie` → wyzwala tryb dla `gabinet` i `salon`
+- Obsługuje `input_boolean.weronika_chora` → aktualizuje `weroniki.isSick` i `salon.sickPeople.weronika`, wyzwala `weroniki` i `salon`
+- Obsługuje `input_boolean.krystian_chory` → aktualizuje `krystiana.isSick` i `salon.sickPeople.krystian`, wyzwala `krystiana` i `salon`
+
+### Funkcja: Handle Auto HVAC Toggle
+- Wyodrębnia klucz pokoju z nazwy encji `input_boolean.auto_hvac_<room>`
+- Aktualizuje `auto_hvac_enabled` w flow context
+- Wyzwala przeliczenie trybu dla tego pokoju
+
+### Funkcja: Calculate Season
+Sprawdza najpierw `input_select.pora_roku`:
+
+| Wartość `input_select.pora_roku` | Sezon operacyjny |
+|---|---|
+| `Zima` | `winter` (wymuszony) |
+| `Lato` | `summer` (wymuszony) |
+| `Auto` (lub brak) | wyznaczany automatycznie wg temp zewnętrznej |
+
+W trybie Auto:
+| Temp zewnętrzna | Sezon operacyjny |
+|---|---|
+| < 15°C | `winter` (tryb grzania) |
+| 15–22°C | `transition` (wszystko wyłączone) |
+| > 22°C | `summer` (tryb chłodzenia) |
+
+Dodatkowy **próg kalendarowy** (do celów informacyjnych):
+- Marzec–sierpień (`dayOfYear` 60–243): próg grzania 10°C
+- Wrzesień–luty: próg grzania 15°C
+
+### Funkcja: Calculate Action
+
+**Transition season:** wszystkie urządzenia `off`.
+
+**Winter (grzanie):**
+- `heat` jeśli: `current_temp < target_temp` AND (`ktoś w domu` OR pokój z chorą osobą)
+- W przeciwnym razie: `off`
+
+**Summer (chłodzenie):**
+- `cool` jeśli: skonfigurowany `cool_schedule`, właściwy dzień i godzina, ktoś w domu, `current_temp > target_temp`
+- W przeciwnym razie: `off`
+
+**Quiet mode** (niezależnie od sezonu):
+- `quiet_mode = true` gdy `|current_temp - target_temp| <= quiet_mode_hysteresis` (z global_settings)
+
+### Funkcja: Set Radiator Mode
+- Dotyczy encji pasujących do wzorca `grzejnik_*`
+- **Zima (`winter`)** → `climate.set_hvac_mode: heat`
+- **Inne sezony** → `climate.set_hvac_mode: off` (pomija encje z `supports_off: false`)
+- Komenda wysyłana tylko jeśli aktualny tryb różni się od docelowego
+
+### Funkcja: Set AC Mode & Quiet
+- Dotyczy encji pasujących do wzorca `klima_*`
+- Ustawia tryb pracy: `heat`, `cool` lub `off`
+- Quiet mode (`switch.<name>_quiet`): zmieniany tylko gdy AC jest aktywne (heat lub cool)
+  - Jeśli AC jest `off` – switch quiet pozostaje bez zmian
+  - Komenda wysyłana tylko jeśli aktualny stan przełącznika różni się od docelowego
 
 ---
 
-## 📝 Changelog
+## Encje Home Assistant używane przez flow
 
-- **2025-10-22**: Utworzenie flow Node-RED zastępującego 5 automatyzacji HVAC
-  - Zunifikowana logika dla wszystkich pomieszczeń
-  - Centralna konfiguracja w JSON
-  - Wsparcie dla ogrzewania i klimatyzacji
+### Input selects (tryby pokoi)
+- `input_select.ogrzewanie_salon`
+- `input_select.ogrzewanie_krystian`
+- `input_select.ogrzewanie_weronika`
+- `input_select.ogrzewanie_sypialnia`
+- `input_select.ogrzewanie_gabinet`
+
+### Input numbers (globalne temperatury)
+- `input_number.temp_low`
+- `input_number.temp_mid`
+- `input_number.temp_comfort`
+
+### Input booleans
+- `input_boolean.auto_hvac_<room>` – sterowanie automatyką pokoju
+- `input_boolean.weronika_chora` – tryb chorego dla Weroniki
+- `input_boolean.krystian_chory` – tryb chorego dla Krystiana
+- `input_boolean.goscie` – tryb gości
+
+### Kalendarze
+- `calendar.swieta_w_polsce` – wykrywanie świąt
+- `calendar.krystianbielecki16_gmail_com` – kalendarz Krystiana (eventy = szkoła/wyjścia)
+- `calendar.santanachia_gmail_com` – kalendarz gabinetu (spotkania)
+
+### Zmienne (var)
+- `var.target_temp_<room>` – docelowa temperatura pokoju (zapis z Sekcji 1, odczyt w Sekcji 2)
+
+### Sensory
+- `sensor.termometr_temperature` lub `sensor.avg_temp_.*` – temperatura zewnętrzna
+- `weather.zaciszna` – fallback dla temp zewnętrznej
+- `zone.home` – liczba osób w domu
+
+---
+
+## SEKCJA 4: STEROWANIE POMPĄ OGRZEWANIA PODŁOGOWEGO I KOTŁEM CO (`boiler_pump_flow.json`)
+
+Flow niezależny od reszty systemu HVAC. Decyduje czy pompa kotła CO (`switch.wifi_smart_switch`, `switch.quectel_matter_product`) powinna pracować, na podstawie stanu zaworów grzejnikowych i zapotrzebowania na ciepło w pokojach.
+
+### Wyzwalacze
+| Wyzwalacz | Encje / wzorzec |
+|---|---|
+| **Valve States Change** | `number.grzejnik_.*_valve_state` – zmiana stanu otwarcia zaworu dowolnego grzejnika |
+| **Temperature Changes** | `sensor.avg_temp_.*`, `sensor.termometr_temperature`, `weather.zaciszna` |
+| **Pora Roku Change** | `input_select.pora_roku` – zmiana trybu sezonu |
+
+Wszystkie wyzwalacze mają `outputInitially: true` – flow uruchamia się od razu po starcie Node-RED.
+
+### Przepływ
+
+```
+Valve States Change ─┐
+                     ├→ Check Conditions → Control Pump
+Temperature Changes ─┘
+```
+
+### Funkcja: Check Conditions
+
+**Nadpisanie sezonem:** jeśli `input_select.pora_roku === 'Lato'` → pompa natychmiast `turn_off`, pozostałe warunki nie są sprawdzane.
+
+W pozostałych przypadkach oblicza trzy warunki:
+
+| Warunek | Wartość progowa | Źródło danych |
+|---|---|---|
+| Temperatura zewnętrzna | < 15°C | `sensor.termometr_temperature` (fallback: `weather.zaciszna`) |
+| Suma otwarcia zaworów | > 15% | suma wszystkich `number.grzejnik_*_valve_state` |
+| Zapotrzebowanie na ciepło | przynajmniej 1 pokój: `avg_temp < target_temp` | `sensor.avg_temp_<room>` vs `var.target_temp_<room>` |
+
+Pokoje sprawdzane: `gabinet`, `weroniki`, `krystiana`, `sypialnia`, `salon`, `lazienka`.
+
+**Pompa włączona (`turn_on`)** gdy WSZYSTKIE trzy warunki są spełnione jednocześnie.  
+**Pompa wyłączona (`turn_off`)** gdy choćby jeden warunek nie jest spełniony.
+
+### Encje sterowane
+- `switch.wifi_smart_switch`
+- `switch.quectel_matter_product`
+
+---
+
+## Global Temperature Settings (legacy, dla odniesienia)
+
+- **Low**: `input_number.temp_low` (fallback 16°C)
+- **Medium**: `input_number.temp_mid` (fallback 19°C)
+- **Comfort**: `input_number.temp_comfort` (fallback 21°C)
+
+### 1. Salon (Living Room)
+
+#### Temperature Selection
+
+- **Low (17°C)** when:
+
+  - Mode is "Eco"
+  - In "Auto" mode AND:
+    - Time is outside 6:00-22:00
+    - Nobody is home
+- **Comfort (22°C)** when:
+
+  - Mode is "Comfort"
+  - In "Auto" mode AND:
+    - Someone is sick AND time is between 7:00-20:00
+    - During evening hours (weekends: 6:00-20:00, workdays: 17:00-20:00)
+- **Medium (20°C)** in all other cases
+
+### 2. Krystian's Room
+
+#### Temperature Selection
+
+- **Low (17°C)** when:
+
+  - Mode is "Eco"
+  - In "Auto" mode AND:
+    - Nobody home OR
+    - Calendar event active OR
+    - During school hours (7:15-17:00) on workdays (if not sick)
+- **Comfort+1 (23°C)** when:
+
+  - Mode is "Comfort" AND morning prep time (6:00-7:15) on workdays
+  - In "Auto" mode during morning prep
+- **Comfort (22°C)** when:
+
+  - Mode is "Comfort" (outside morning hours)
+  - In "Auto" mode AND:
+    - Evening time on workdays (17:00-22:30)
+    - Weekend active hours (6:00-22:30)
+- **Medium (20°C)** in all other cases
+
+### 3. Weronika's Room
+
+#### Temperature Selection
+
+Similar to Krystian's room but with her specific conditions:
+
+- **Low (17°C)** when:
+
+  - Mode is "Eco"
+  - In "Auto" mode AND:
+    - Nobody home OR
+    - During school hours (7:15-17:00) on workdays (if not sick)
+- **Comfort+1 (23°C)** when:
+
+  - Mode is "Comfort" AND morning prep time (6:00-7:15) on workdays
+  - In "Auto" mode during morning prep
+- **Comfort (22°C)** when:
+
+  - Mode is "Comfort" (outside morning hours)
+  - In "Auto" mode AND:
+    - Evening time on workdays (17:00-22:30)
+    - Weekend active hours (6:00-22:30)
+- **Medium (20°C)** in all other cases
+
+### 4. Sypialnia (Bedroom)
+
+#### Temperature Selection
+
+- **Low (17°C)** when:
+
+  - Mode is "Eco"
+  - In "Auto" mode AND:
+    - Nobody home OR
+    - Work hours on workdays (7:15-17:00)
+- **Comfort+1 (23°C)** when:
+
+  - Mode is "Comfort" during morning hours
+  - In "Auto" mode during wake-up time (5:20-7:15 workdays, 5:20-8:15 weekends)
+- **Medium-1 (18°C)** when:
+
+  - Default temperature outside other conditions
+
+### 5. Gabinet (Office)
+
+#### Temperature Selection
+
+- **Low (17°C)** by default
+- **Comfort (22°C)** when:
+
+  - Mode is "Comfort"
+  - In "Auto" mode AND:
+    - Guests present between 7:50-20:30 OR
+    - Work hours (7:50-15:30) on workdays with someone home OR
+    - Calendar meeting scheduled and someone is home
+- **Medium (20°C)** when:
+
+  - Guests present outside 7:50-20:30
+
+### 6. Łazienka (Bathroom)
+
+#### Temperature Selection
+
+- **High (24°C)** when:
+
+  - Someone is home AND evening period (20:00-22:00)
+- **Comfort (22°C)** when:
+
+  - Someone is home AND:
+    - Someone is sick OR
+    - Active hours (weekends: 6:00-20:00, workdays: 17:00-20:00)
+- **Low (17°C)** when:
+
+  - Nobody home OR
+  - Outside hours (22:00-6:00)
+- **Medium (20°C)** in all other cases
+
+## HVAC Activation Rules
+
+The system will activate heating/cooling based on:
+
+### 1. Season Determination
+
+- **Winter**: outdoor temp < winter_threshold
+- **Summer**: outdoor temp > summer_threshold
+- **Transition**: temperatures between thresholds
+
+### 2. Winter Heating Activation
+
+Heating turns ON when:
+
+- Current temperature < Target temperature AND
+- Either someone is home OR person in room is sick
+- Uses quiet mode when temperature difference ≤ quiet_mode_hysteresis
+
+### 3. Summer Cooling Activation
+
+Cooling turns ON when:
+
+- Room has cooling schedule enabled
+- Within scheduled days and hours
+- Someone is home
+- Current temperature > Target temperature
+- Uses quiet mode when temperature difference ≤ quiet_mode_hysteresis
