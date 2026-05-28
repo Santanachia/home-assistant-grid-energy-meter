@@ -66,29 +66,8 @@
       transition: 10
     target:
       entity_id:
-      - light.salon_l
-      - light.salon_r
-  mode: single
-- id: '1700514452988'
-  alias: Pora spać
-  description: ''
-  triggers:
-  - entity_id:
-    - input_button.pora_spac
-    trigger: state
-  conditions: []
-  actions:
-  - data:
-      transition: 5
-    target:
-      entity_id:
-      - light.lampka_krystiana
-      - light.led_sypialnia
-      - light.ogrodowe
-      - light.lampka_weroniki
-      - light.salon_l
-      - light.salon_r
-    action: light.turn_off
+      - light.h70b3
+      - light.lampy_salon
   mode: single
 - id: '1700609965129'
   alias: Guest device tracker
@@ -106,27 +85,6 @@
     enabled: true
     action: device_tracker.see
   mode: single
-- id: '1707295777657'
-  alias: Bram Główna
-  description: ''
-  triggers:
-  - entity_id:
-    - light.brama_glowna
-    to: 'on'
-    for:
-      hours: 0
-      minutes: 0
-      seconds: 2
-    trigger: state
-  conditions: []
-  actions:
-  - metadata: {}
-    data: {}
-    target:
-      entity_id: light.brama_glowna
-    action: light.turn_off
-    enabled: true
-  mode: restart
 - id: '1708634808587'
   alias: Powrót do domu
   description: ''
@@ -146,38 +104,6 @@
       entity_id:
       - light.salon_l
       - light.salon_r
-  mode: single
-- id: '1717517372187'
-  alias: Let's Encrypt
-  description: start addon to refresh cert
-  triggers:
-  - at: 00:00:00
-    trigger: time
-  conditions:
-  - condition: template
-    value_template: '{{ now().day == 1 }}'
-  actions:
-  - metadata: {}
-    data:
-      addon: core_letsencrypt
-    action: hassio.addon_start
-    enabled: true
-  mode: single
-- id: '1719226921237'
-  alias: BDS players
-  description: ''
-  triggers:
-  - entity_id:
-    - sensor.minecraft_server_players_online
-    trigger: state
-  conditions: []
-  actions:
-  - data:
-      title: BDS
-      message: Minecraft ma {{ states('sensor.minecraft_server_players_online') }}
-        graczy
-    action: notify.mobile_app_xiaomimi10
-    enabled: true
   mode: single
 - id: '1721715583748'
   alias: Włącznik Salon - Salon
@@ -207,7 +133,7 @@
     input:
       linked_entities:
       - light.led_krystiana
-      - switch.wlacznik_krtstiana_led
+      - switch.wlacznik_krystiana_led
 - id: '1721716275283'
   alias: Włącznik Krystiana - Lampka
   description: ''
@@ -216,7 +142,7 @@
     input:
       linked_entities:
       - light.lampka_krystiana
-      - switch.wlacznik_krtstiana_lampka
+      - switch.wlacznik_krystiana_lampka
 - id: '1721716314745'
   alias: Włącznik Weroniki - LED
   description: ''
@@ -235,6 +161,7 @@
       linked_entities:
       - light.lampka_weroniki
       - switch.wlacznik_weroniki_lampka
+      - switch.klima_weroniki_panel_light
 - id: '1725015416194'
   alias: Pool Turn Off
   description: ''
@@ -253,7 +180,7 @@
     metadata: {}
     data: {}
     target:
-      entity_id: switch.matter_socket_1
+      entity_id: switch.smart_socket_1
     enabled: true
   mode: single
 - id: '1725177007955'
@@ -266,7 +193,7 @@
     trigger: time_pattern
   conditions:
   - condition: state
-    entity_id: switch.matter_socket_1
+    entity_id: switch.smart_socket_1
     state: 'off'
   - condition: state
     entity_id: sensor.water_temperature
@@ -282,7 +209,7 @@
     metadata: {}
     data: {}
     target:
-      entity_id: switch.matter_socket_1
+      entity_id: switch.smart_socket_1
     enabled: true
   - delay:
       hours: 0
@@ -293,7 +220,7 @@
     metadata: {}
     data: {}
     target:
-      entity_id: switch.matter_socket_1
+      entity_id: switch.smart_socket_1
   mode: single
 - id: '1733501736713'
   alias: Marcin left home
@@ -438,12 +365,6 @@
     domain: binary_sensor
     id: smoke_trigger
     trigger: device
-  - type: co
-    device_id: cadce3cda331d8b7827f6955cd9c675d
-    entity_id: 632d4ba58bfc25536b16dc21817a1384
-    domain: binary_sensor
-    id: co_trigger
-    trigger: device
   conditions: []
   actions:
   - variables:
@@ -456,11 +377,12 @@
   - data:
       title: '{{ sensor_name }}'
       message: '{{ detection_type }}'
-    action: notify.mobile_app_xiaomimi10
+    action: notify.mobile_app_pixel_10
   - data:
       title: '{{ sensor_name }}'
       message: '{{ detection_type }}'
     action: notify.mobile_app_oneplus12
+    enabled: false
   mode: single
 - id: '1755784709009'
   alias: SolarEdge Offline Notification
@@ -548,3 +470,162 @@
       - light.salon_r
       - light.lampka_karoliny
       - light.lampka_marcina
+- id: '1761684150614'
+  alias: Default LED Sypialna
+  description: ''
+  use_blueprint:
+    path: Santanachia/default_lights_brightness.yaml
+    input:
+      target_lights:
+      - light.led_sypialnia
+      light_brightness: 25
+- id: '1765526903274'
+  alias: Tag Lampka Marcina is scanned
+  description: ''
+  triggers:
+  - trigger: tag
+    tag_id: c123115f-00b7-4749-b37a-a211ab18bafb
+  conditions: []
+  actions:
+  - action: light.toggle
+    metadata: {}
+    target:
+      entity_id: light.lampka_marcina
+    data:
+      transition: 3
+      brightness_pct: 50
+  mode: single
+- id: '1768588687076'
+  alias: Włącznik Salon - Ogród
+  description: ''
+  use_blueprint:
+    path: dbrand666/link_multiple_devices.yaml
+    input:
+      linked_entities:
+      - light.h70b3
+      - light.h70d1
+      - light.smart_socket_1
+      - switch.wlacznik_salon_ogror
+- id: '1773645664802'
+  alias: LED Sypialnia Pilot
+  description: ''
+  use_blueprint:
+    path: FachKraft42/Lidl_4Button_Remote_Switch.yaml
+    input:
+      Lidl_4Button_Remote_switch: 1391f26c9ee6d956d0530ac9b5352b10
+      button_one_short_press:
+      - action: light.turn_off
+        metadata: {}
+        target:
+          device_id: ea42bae6aec5bf5385d5a63bfb71f406
+        data:
+          transition: 3
+      button_two_short_press:
+      - action: light.turn_on
+        metadata: {}
+        target:
+          device_id: ea42bae6aec5bf5385d5a63bfb71f406
+        data:
+          transition: 3
+          brightness_pct: 10
+      button_four_long_press:
+      - action: light.turn_off
+        metadata: {}
+        target:
+          area_id: pokoj_krystiana
+        data:
+          transition: 3
+      - action: light.turn_off
+        metadata: {}
+        target:
+          area_id: bedroom
+        data:
+          transition: 3
+      - action: light.turn_off
+        metadata: {}
+        target:
+          floor_id: parter
+        data:
+          transition: 3
+      - action: light.turn_off
+        metadata: {}
+        target:
+          area_id: cabinet
+        data:
+          transition: 3
+      button_three_short_press:
+      - action: light.turn_on
+        metadata: {}
+        target:
+          device_id: ea42bae6aec5bf5385d5a63bfb71f406
+        data:
+          transition: 3
+          brightness_step_pct: 10
+      button_four_short_press:
+      - action: light.turn_on
+        metadata: {}
+        target:
+          device_id: ea42bae6aec5bf5385d5a63bfb71f406
+        data:
+          transition: 3
+          brightness_step_pct: -10
+- id: '1774467454897'
+  alias: Tag Stpialnia is scanned
+  description: ''
+  triggers:
+  - trigger: tag
+    tag_id: 198fb217-ca23-4a64-a4e8-0e626ca161af
+  conditions: []
+  actions:
+  - action: light.toggle
+    metadata: {}
+    target:
+      device_id: ea42bae6aec5bf5385d5a63bfb71f406
+    data:
+      transition: 5
+      brightness_pct: 10
+  mode: single
+- id: '1776101954214'
+  alias: Node-RED
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - switch.wifi_smart_switch
+    - switch.quectel_matter_product_2
+    - switch.quectel_matter_product
+  conditions: []
+  actions: []
+  mode: single
+- id: '1777065773894'
+  alias: CWU
+  description: ''
+  triggers:
+  - trigger: time
+    at: 05:00:00
+  - trigger: time
+    at: '22:00:00'
+  - trigger: state
+    entity_id: zone.home
+  conditions: []
+  actions:
+  - if:
+    - condition: time
+      after: 05:00:00
+      before: '22:00:00'
+    - condition: numeric_state
+      entity_id: zone.home
+      above: 0
+    then:
+    - action: switch.turn_on
+      metadata: {}
+      data: {}
+      target:
+        device_id: c326fc32c8207f22f01ec95561f4ddfa
+    else:
+    - action: switch.turn_off
+      metadata: {}
+      data: {}
+      target:
+        device_id: c326fc32c8207f22f01ec95561f4ddfa
+  mode: single

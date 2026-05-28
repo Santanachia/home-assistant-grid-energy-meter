@@ -33,4 +33,3 @@ alert:
     skip_first: true
     notifiers:
       - mobile_app_xiaomimi10
-

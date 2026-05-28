@@ -67,9 +67,15 @@ template:
             'M': states('var.ilm') | int(0),
             'Y': states('var.ily') | int(0)
           } %}
-          {% set min_key = levels | dictsort(attribute='value') | first | first %}
-          {% set min_val = levels[min_key] %}
-          {{ min_key ~ ': ' ~ min_val ~ '%' }}
+          {% set min_val = levels.values() | min %}
+          {% set min_key = namespace(value='') %}
+          {% for key, value in levels.items() %}
+            {% if value == min_val %}
+              {% set min_key.value = key %}
+              {% break %}
+            {% endif %}
+          {% endfor %}
+          {{ min_key.value ~ ': ' ~ min_val ~ '%' }}
         attributes:
           inkLevelBlack: |
             {{ states('var.ilb') }}

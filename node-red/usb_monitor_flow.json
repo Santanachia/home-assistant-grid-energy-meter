@@ -3,7 +3,7 @@
         "id": "515b531a1c72d876",
         "type": "tab",
         "label": "USB Monitor",
-        "disabled": false,
+        "disabled": true,
         "info": "",
         "env": []
     },
@@ -13,13 +13,13 @@
         "z": "515b531a1c72d876",
         "name": "Check USB",
         "props": [],
-        "repeat": "60",
+        "repeat": "300",
         "crontab": "",
-        "once": true,
+        "once": false,
         "onceDelay": 0.1,
         "topic": "",
-        "x": 130,
-        "y": 100,
+        "x": 110,
+        "y": 120,
         "wires": [
             [
                 "usb_exec"
@@ -40,7 +40,7 @@
         "deviceId": [],
         "entityId": [],
         "labelId": [],
-        "data": "{\"addon\":\"b7de79b2_usbip\"}",
+        "data": "{\"addon\":\"50dbf9c6_usbip\"}",
         "dataType": "jsonata",
         "mergeContext": "",
         "mustacheAltTags": false,
@@ -58,36 +58,11 @@
         "service": "addon_restart",
         "output_location": "payload",
         "output_location_type": "msg",
-        "x": 720,
-        "y": 100,
+        "x": 700,
+        "y": 120,
         "wires": [
             [
                 "08248f37def9b591"
-            ]
-        ]
-    },
-    {
-        "id": "761aed98fc51fde9",
-        "type": "delay",
-        "z": "515b531a1c72d876",
-        "name": "Wait 30s before retry",
-        "pauseType": "delay",
-        "timeout": "30",
-        "timeoutUnits": "seconds",
-        "rate": "1",
-        "nbRateUnits": "1",
-        "rateUnits": "second",
-        "randomFirst": "1",
-        "randomLast": "5",
-        "randomUnits": "seconds",
-        "drop": false,
-        "allowrate": false,
-        "outputs": 1,
-        "x": 1180,
-        "y": 100,
-        "wires": [
-            [
-                "cdc985083d08e2a4"
             ]
         ]
     },
@@ -101,35 +76,15 @@
         "useSpawn": "false",
         "timer": "",
         "winHide": false,
-        "oldrc": false,
+        "oldrc": true,
         "name": "Exec lsusb",
-        "x": 310,
-        "y": 100,
+        "x": 290,
+        "y": 120,
         "wires": [
-            [
-                "usb_switch"
-            ],
             [],
-            []
-        ]
-    },
-    {
-        "id": "usb_switch",
-        "type": "function",
-        "z": "515b531a1c72d876",
-        "name": "USB Present?",
-        "func": "const notifiedKey = 'usb_notify_sent';\n\nif (msg.payload && msg.payload.trim().length > 0) {\n  // Success: reset retry counter and notification flag\n  flow.set(notifiedKey, false);\n  const match = msg.payload && msg.payload.trim().match(/ID [^ ]+ (.+)$/);\n  const name = match ? match[1] : (msg.payload ? msg.payload.trim() : '');\n  node.status({ fill: 'green', shape: 'dot', text: 'Found: ' + name });\n  return null;\n}\nelse {\n  node.status({ fill: 'red', shape: 'ring', text: `USB not found` });\n  return msg;\n}",
-        "outputs": 1,
-        "timeout": "",
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 500,
-        "y": 100,
-        "wires": [
+            [],
             [
-                "404e2357c06d976a"
+                "09beb7e08b8d2c09"
             ]
         ]
     },
@@ -141,13 +96,13 @@
         "server": "efc45955.278178",
         "version": 7,
         "debugenabled": false,
-        "action": "notify.mobile_app_xiaomimi10",
+        "action": "notify.mobile_app_pixel_10",
         "floorId": [],
         "areaId": [],
         "deviceId": [],
         "entityId": [],
         "labelId": [],
-        "data": "{\t    \"message\": \"USB not found, restart failed\",\t    \"title\": \"USBIP Mounter Problem\",\t    \"data\": {\t        \"tag\": \"usbip-mounter\",\t        \"channel\": \"system\"\t    }\t}",
+        "data": "{\"message\":\"msg.message\",\"title\":\"msg.title\",\"data\":{\"tag\":\"usbip-mounter\",\"channel\":\"system\"}}",
         "dataType": "jsonata",
         "mergeContext": "",
         "mustacheAltTags": false,
@@ -162,12 +117,180 @@
         "queue": "none",
         "blockInputOverrides": false,
         "domain": "notify",
-        "service": "mobile_app_xiaomimi10",
+        "service": "mobile_app_pixel_10",
         "output_location": "none",
-        "x": 1770,
-        "y": 100,
+        "x": 1970,
+        "y": 120,
         "wires": [
             []
+        ]
+    },
+    {
+        "id": "08248f37def9b591",
+        "type": "function",
+        "z": "515b531a1c72d876",
+        "name": "Notification sent?",
+        "func": "const notifiedKey = 'usb_notify_sent';\nlet notified = flow.get(notifiedKey) || false;\nif (notified) {\n  return null;\n}\nelse {\n  flow.set(notifiedKey, true);\n  return msg;\n}\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 930,
+        "y": 120,
+        "wires": [
+            [
+                "761aed98fc51fde9"
+            ]
+        ]
+    },
+    {
+        "id": "notify_switch",
+        "type": "function",
+        "z": "515b531a1c72d876",
+        "name": "Prepare notification",
+        "func": "if (msg.notify) {\n  if (msg.notifyType === 'missing') {\n    flow.set('usb_notify_sent', true);\n    msg.message = 'USB not found, restart failed';\n    msg.title = 'USBIP Mounter Problem';\n  } else if (msg.notifyType === 'return') {\n    msg.message = 'USB device detected again';\n    msg.title = 'USBIP Mounter Recovered';\n  }\n  return msg;\n}\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1770,
+        "y": 120,
+        "wires": [
+            [
+                "76772dbdcc7b59e2"
+            ]
+        ]
+    },
+    {
+        "id": "761aed98fc51fde9",
+        "type": "delay",
+        "z": "515b531a1c72d876",
+        "name": "Wait 30s before recheck",
+        "pauseType": "delay",
+        "timeout": "30",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 1170,
+        "y": 120,
+        "wires": [
+            [
+                "cdc985083d08e2a4"
+            ]
+        ]
+    },
+    {
+        "id": "firmware_trigger_node",
+        "type": "server-state-changed",
+        "z": "515b531a1c72d876",
+        "name": "Unvailable",
+        "server": "efc45955.278178",
+        "version": 6,
+        "outputs": 2,
+        "exposeAsEntityConfig": "",
+        "entities": {
+            "entity": [
+                "update.home_assistant_connect_zbt_1_341d5fb3_firmware"
+            ],
+            "substring": [],
+            "regex": []
+        },
+        "outputInitially": false,
+        "stateType": "str",
+        "ifState": "unavailable,unknown",
+        "ifStateType": "str",
+        "ifStateOperator": "includes",
+        "outputOnlyOnStateChange": true,
+        "for": "5",
+        "forType": "num",
+        "forUnits": "seconds",
+        "ignorePrevStateNull": true,
+        "ignorePrevStateUnknown": true,
+        "ignorePrevStateUnavailable": true,
+        "ignoreCurrentStateUnknown": false,
+        "ignoreCurrentStateUnavailable": false,
+        "outputProperties": [],
+        "x": 120,
+        "y": 180,
+        "wires": [
+            [
+                "404e2357c06d976a"
+            ],
+            [
+                "4374234e2350a6a9"
+            ]
+        ]
+    },
+    {
+        "id": "4374234e2350a6a9",
+        "type": "function",
+        "z": "515b531a1c72d876",
+        "name": "Notification sent?",
+        "func": "const notifiedKey = 'usb_notify_sent';\nlet notified = flow.get(notifiedKey) || false;\nif (notified) {\n  flow.set(notifiedKey, false);\n  return msg;\n}\nelse {\n  return null;\n}\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 930,
+        "y": 180,
+        "wires": [
+            [
+                "cdc985083d08e2a4"
+            ]
+        ]
+    },
+    {
+        "id": "09beb7e08b8d2c09",
+        "type": "function",
+        "z": "515b531a1c72d876",
+        "name": "USB Present?",
+        "func": "const notifiedKey = 'usb_notify_sent';\nconst exitCode = msg.payload;\n\nif (exitCode === 0) {\n  // Success: USB found\n  flow.set(notifiedKey, false);\n  node.status({ fill: 'green', shape: 'dot', text: 'USB found' });\n  return [null, null];\n}\nelse {\n  // USB not found\n  node.status({ fill: 'red', shape: 'ring', text: 'USB not found' });\n  return [null, msg];\n}",
+        "outputs": 2,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 120,
+        "wires": [
+            [],
+            [
+                "404e2357c06d976a"
+            ]
+        ]
+    },
+    {
+        "id": "ea545391276d4cb6",
+        "type": "function",
+        "z": "515b531a1c72d876",
+        "name": "USB Present?",
+        "func": "const notifiedKey = 'usb_notify_sent';\nconst exitCode = msg.payload;\n\nif (exitCode === 0) {\n  // USB found\n  const wasNotified = flow.get(notifiedKey) || false;\n  flow.set(notifiedKey, false);\n  node.status({ fill: 'green', shape: 'dot', text: 'USB found' });\n  if (wasNotified) {\n    msg.notify = true;\n    msg.notifyType = 'return';\n    return msg;\n  }\n}\nelse {\n  // USB not found\n  node.status({ fill: 'red', shape: 'ring', text: 'USB not found' });\n  let notified = flow.get(notifiedKey) || false;\n  if (!notified) {\n    msg.notify = true;\n    msg.notifyType = 'missing';\n    return msg;\n  }\n}\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1560,
+        "y": 120,
+        "wires": [
+            [
+                "notify_switch"
+            ]
         ]
     },
     {
@@ -182,53 +305,13 @@
         "winHide": false,
         "oldrc": false,
         "name": "Exec lsusb",
-        "x": 1390,
-        "y": 100,
+        "x": 1370,
+        "y": 120,
         "wires": [
+            [],
+            [],
             [
                 "ea545391276d4cb6"
-            ],
-            [],
-            []
-        ]
-    },
-    {
-        "id": "ea545391276d4cb6",
-        "type": "function",
-        "z": "515b531a1c72d876",
-        "name": "USB Present?",
-        "func": "const notifiedKey = 'usb_notify_sent';\n\nif (msg.payload && msg.payload.trim().length > 0) {\n  flow.set(notifiedKey, false);\n  const match = msg.payload && msg.payload.trim().match(/ID [^ ]+ (.+)$/);\n  const name = match ? match[1] : (msg.payload ? msg.payload.trim() : '');\n  node.status({ fill: 'green', shape: 'dot', text: 'Found: ' + name });\n}\nelse {\n  node.status({ fill: 'red', shape: 'ring', text: `USB not found` });\n  let notified = flow.get(notifiedKey) || false;\n  if (!notified) {\n    flow.set(notifiedKey, true);\n    msg.notify = true;\n    return msg;\n  }\n}\nreturn null;",
-        "outputs": 1,
-        "timeout": "",
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1580,
-        "y": 100,
-        "wires": [
-            [
-                "76772dbdcc7b59e2"
-            ]
-        ]
-    },
-    {
-        "id": "08248f37def9b591",
-        "type": "function",
-        "z": "515b531a1c72d876",
-        "name": "Notification sent?",
-        "func": "const notifiedKey = 'usb_notify_sent';\nlet notified = flow.get(notifiedKey) || false;\nif (notified) {\n  return null;\n}\nelse {\n  return msg;\n}\n",
-        "outputs": 1,
-        "timeout": "",
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 950,
-        "y": 100,
-        "wires": [
-            [
-                "761aed98fc51fde9"
             ]
         ]
     },
@@ -245,5 +328,13 @@
         "heartbeatInterval": "30",
         "statusSeparator": "",
         "enableGlobalContextStore": true
+    },
+    {
+        "id": "8f37404a65281c4a",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-home-assistant-websocket": "0.80.3"
+        }
     }
 ]

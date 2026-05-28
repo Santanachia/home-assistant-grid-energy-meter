@@ -1,5 +1,24 @@
 {
     "files.associations": {
         "*.yaml": "home-assistant"
-    }
+    },
+    "sqltools.connections": [
+
+      {
+        "mysqlOptions": {
+          "authProtocol": "default",
+          "enableSsl": "Disabled"
+        },
+        "ssh": "Disabled",
+        "previewLimit": 50,
+        "server": "homeassistant",
+        "port": 3306,
+        "driver": "MariaDB",
+        "name": "HomeAssistant",
+        "group": "prv",
+        "database": "homeassistant",
+        "username": "homeassistant",
+      }
+    ],
+    "sqltools.autoConnectTo": ""
 }

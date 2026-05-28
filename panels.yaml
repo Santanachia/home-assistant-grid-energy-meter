@@ -29,7 +29,7 @@
   sidebar_title: Supervisor
   sidebar_icon: mdi:cog-outline
   js_url: /api/hassio/app/entrypoint.js
-  url_path: "hassio/dashboard"
+  url_path: "config/apps/installed"
   embed_iframe: true
   require_admin: true
   config:

@@ -1,0 +1,14 @@
+BEGIN:VCARD
+VERSION:3.0
+PRODID:-//Marcin Bielecki//Business Card//EN
+FN:Marcin Bielecki
+N:Bielecki;Marcin;;;
+TITLE:IT Specialist
+ORG:Marcin Bielecki
+EMAIL;TYPE=INTERNET:marcin@bielecki.it
+URL:https://bielecki.it
+URL;X-SOCIAL=LinkedIn:https://www.linkedin.com/in/vexator/
+TEL;TYPE=WORK:
+NOTE:IT Specialist with expertise in SQL Server databases\, system integration\, and data process automation.
+REV:2026-04-03T00:00:00Z
+END:VCARD

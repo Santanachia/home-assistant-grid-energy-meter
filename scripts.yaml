@@ -1,1 +1,17 @@
-{}
+pora_spac_2:
+  sequence:
+  - action: light.turn_off
+    metadata: {}
+    data: {}
+    target:
+      floor_id: parter
+      area_id:
+      - bedroom
+      - cabinet
+      - pokoj_krystiana
+      entity_id:
+      - light.wlacznik_weroniki_gorne
+      - light.lampka_weroniki
+  alias: Pora spać
+  description: ''
+  icon: mdi:bed
