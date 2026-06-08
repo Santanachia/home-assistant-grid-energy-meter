@@ -2,7 +2,8 @@ pora_spac_2:
   sequence:
   - action: light.turn_off
     metadata: {}
-    data: {}
+    data:
+      transition: 5
     target:
       floor_id: parter
       area_id:
@@ -12,6 +13,13 @@ pora_spac_2:
       entity_id:
       - light.wlacznik_weroniki_gorne
       - light.lampka_weroniki
+  - action: media_player.turn_off
+    metadata: {}
+    target:
+      floor_id:
+      - parter
+      - pietro
+    data: {}
   alias: Pora spać
   description: ''
   icon: mdi:bed
