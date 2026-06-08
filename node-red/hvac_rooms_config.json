@@ -108,9 +108,7 @@
     }
   },
   "global_settings": {
-    "outdoor_temp_sensor": "sensor.termometr_temperature",
-    "outdoor_temp_fallback": "weather.zaciszna",
-    "outdoor_temp_fallback_attribute": "temperature",
+    "outdoor_temp_sensor": "sensor.avg_temp_outdoor",
     "winter_threshold": 15,
     "summer_threshold": 22,
     "home_zone": "zone.home",

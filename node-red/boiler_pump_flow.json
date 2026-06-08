@@ -70,10 +70,7 @@
         "outputs": 1,
         "exposeAsEntityConfig": "",
         "entities": {
-            "entity": [
-                "sensor.termometr_temperature",
-                "weather.zaciszna"
-            ],
+            "entity": [],
             "substring": [],
             "regex": [
                 "sensor\\.avg_temp_.*"
@@ -100,9 +97,7 @@
             }
         ],
         "entityId": [
-            "sensor.avg_temp_",
-            "sensor.termometr_temperature",
-            "weather.zaciszna"
+            "sensor.avg_temp_"
         ],
         "x": 130,
         "y": 180,
@@ -203,7 +198,7 @@
         "type": "function",
         "z": "boiler_pump_flow",
         "name": "Check Conditions",
-        "func": "const states = global.get('homeassistant.homeAssistant.states');\n\n// Force pump off during summer\nconst poraRoku = states['input_select.pora_roku']?.state;\nif (poraRoku === 'Lato') {\n    node.status({fill: 'yellow', shape: 'dot', text: 'Lato → pompa off'});\n    return { payload: { command: 'turn_off' } };\n}\n\n// Helper functions\nconst getState = (entityId) => states[entityId]?.state;\nconst getStateFloat = (entityId) => parseFloat(getState(entityId)) || 0;\n\n// Get outdoor temperature\nlet outdoorTemp = getState('sensor.termometr_temperature');\nif (outdoorTemp === 'unavailable' || outdoorTemp === 'unknown') {\n    outdoorTemp = states['weather.zaciszna']?.attributes?.temperature;\n}\noutdoorTemp = parseFloat(outdoorTemp) || 0;\n\n// Calculate total valve state from individual valves\nconst valveStates = Object.entries(states)\n    .filter(([entityId]) => entityId.startsWith('number.grzejnik_') && entityId.endsWith('_valve_state'))\n    .map(([, state]) => parseFloat(state.state) || 0);\n\nconst valveState = valveStates.reduce((sum, state) => sum + state, 0);\n\n// Check if any room needs heating\nconst rooms = ['gabinet', 'weroniki', 'krystiana', 'sypialnia', 'salon', 'lazienka'];\nconst needsHeating = rooms.some(room => {\n    const currentTemp = getStateFloat(`sensor.avg_temp_${room}`);\n    const targetTemp = getStateFloat(`var.target_temp_${room}`);\n    return currentTemp < targetTemp;\n});\n\n// Main conditions check\nconst shouldPumpRun = \n    (outdoorTemp < 15 || poraRoku === 'Zima') && \n    valveState > 15 && \n    needsHeating;\n\n// Set node status\nconst statusParams = {\n    temp: outdoorTemp.toFixed(1),\n    valve: valveState.toFixed(0),\n    heating: needsHeating ? 'needed' : 'not needed'\n};\nnode.status({\n    fill: shouldPumpRun ? 'green' : 'grey',\n    shape: 'dot',\n    text: `${statusParams.temp}°C, valve: ${statusParams.valve}%, ${statusParams.heating}`\n});\n\n// Return command\nreturn {\n    payload: {\n        command: shouldPumpRun ? 'turn_on' : 'turn_off'\n    }\n};",
+        "func": "const states = global.get('homeassistant.homeAssistant.states');\n\n// Force pump off during summer\nconst poraRoku = states['input_select.pora_roku']?.state;\nif (poraRoku === 'Lato') {\n    node.status({fill: 'yellow', shape: 'dot', text: 'Lato → pompa off'});\n    return { payload: { command: 'turn_off' } };\n}\n\n// Helper functions\nconst getState = (entityId) => states[entityId]?.state;\nconst getStateFloat = (entityId) => parseFloat(getState(entityId)) || 0;\n\n// Get outdoor temperature\nlet outdoorTemp = getState('sensor.avg_temp_outdoor');\nif (outdoorTemp === 'unavailable' || outdoorTemp === 'unknown') {\n    outdoorTemp = states['weather.zaciszna']?.attributes?.temperature;\n}\noutdoorTemp = parseFloat(outdoorTemp) || 0;\n\n// Calculate total valve state from individual valves\nconst valveStates = Object.entries(states)\n    .filter(([entityId]) => entityId.startsWith('number.grzejnik_') && entityId.endsWith('_valve_state'))\n    .map(([, state]) => parseFloat(state.state) || 0);\n\nconst valveState = valveStates.reduce((sum, state) => sum + state, 0);\n\n// Check if any room needs heating\nconst rooms = ['gabinet', 'weroniki', 'krystiana', 'sypialnia', 'salon', 'lazienka'];\nconst needsHeating = rooms.some(room => {\n    const currentTemp = getStateFloat(`sensor.avg_temp_${room}`);\n    const targetTemp = getStateFloat(`var.target_temp_${room}`);\n    return currentTemp < targetTemp;\n});\n\n// Main conditions check\nconst shouldPumpRun = \n    (outdoorTemp < 15 || poraRoku === 'Zima') && \n    valveState > 15 && \n    needsHeating;\n\n// Set node status\nconst statusParams = {\n    temp: outdoorTemp.toFixed(1),\n    valve: valveState.toFixed(0),\n    heating: needsHeating ? 'needed' : 'not needed'\n};\nnode.status({\n    fill: shouldPumpRun ? 'green' : 'grey',\n    shape: 'dot',\n    text: `${statusParams.temp}°C, valve: ${statusParams.valve}%, ${statusParams.heating}`\n});\n\n// Return command\nreturn {\n    payload: {\n        command: shouldPumpRun ? 'turn_on' : 'turn_off'\n    }\n};",
         "outputs": 1,
         "timeout": "",
         "noerr": 0,

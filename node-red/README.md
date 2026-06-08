@@ -162,7 +162,7 @@ Każda obliczona temperatura jest sprawdzana: musi mieścić się w przedziale 8
 ### Wyzwalacze
 | Wyzwalacz | Encje / wzorzec |
 |---|---|
-| **Mode Triggers** | `zone.home`, `sensor.termometr_temperature`, `sensor.avg_temp_.*`, `weather.zaciszna` |
+| **Mode Triggers** | `zone.home`, `sensor.avg_temp_.*` |
 | **Sick State Changes** | `input_boolean.weronika_chora`, `input_boolean.krystian_chory`, `input_boolean.goscie` |
 | **Auto HVAC State Changes** | `input_boolean.auto_hvac_.*` |
 | **Climate Attribute Changes** | `climate.klima_.*`, `climate.grzejnik_.*` – tylko gdy zmieni się atrybut `temperature` (filtr różnicy > 0.1°C) |
@@ -273,8 +273,7 @@ Dodatkowy **próg kalendarowy** (do celów informacyjnych):
 - `var.target_temp_<room>` – docelowa temperatura pokoju (zapis z Sekcji 1, odczyt w Sekcji 2)
 
 ### Sensory
-- `sensor.termometr_temperature` lub `sensor.avg_temp_.*` – temperatura zewnętrzna
-- `weather.zaciszna` – fallback dla temp zewnętrznej
+- `sensor.avg_temp_outdoor` – temperatura zewnętrzna
 - `zone.home` – liczba osób w domu
 
 ---
@@ -287,7 +286,7 @@ Flow niezależny od reszty systemu HVAC. Decyduje czy pompa kotła CO (`switch.w
 | Wyzwalacz | Encje / wzorzec |
 |---|---|
 | **Valve States Change** | `number.grzejnik_.*_valve_state` – zmiana stanu otwarcia zaworu dowolnego grzejnika |
-| **Temperature Changes** | `sensor.avg_temp_.*`, `sensor.termometr_temperature`, `weather.zaciszna` |
+| **Temperature Changes** | `sensor.avg_temp_.*` |
 | **Pora Roku Change** | `input_select.pora_roku` – zmiana trybu sezonu |
 
 Wszystkie wyzwalacze mają `outputInitially: true` – flow uruchamia się od razu po starcie Node-RED.
@@ -308,7 +307,7 @@ W pozostałych przypadkach oblicza trzy warunki:
 
 | Warunek | Wartość progowa | Źródło danych |
 |---|---|---|
-| Temperatura zewnętrzna | < 15°C | `sensor.termometr_temperature` (fallback: `weather.zaciszna`) |
+| Temperatura zewnętrzna | < 15°C | `sensor.avg_temp_outdoor` |
 | Suma otwarcia zaworów | > 15% | suma wszystkich `number.grzejnik_*_valve_state` |
 | Zapotrzebowanie na ciepło | przynajmniej 1 pokój: `avg_temp < target_temp` | `sensor.avg_temp_<room>` vs `var.target_temp_<room>` |
 

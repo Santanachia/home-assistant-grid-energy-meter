@@ -78,7 +78,7 @@ template:
           {% set entities = ['climate.klima_salon', 'climate.grzejnik_salon_l', 'climate.grzejnik_salon_r'] %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
-      
+
       - name: "Avg Temp Krystiana"
         unique_id: avg_temp_krystiana
         unit_of_measurement: "°C"
@@ -87,7 +87,7 @@ template:
           {% set entities = ['climate.klima_krystiana', 'climate.grzejnik_krystiana'] %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
-      
+
       - name: "Avg Temp Weroniki"
         unique_id: avg_temp_weroniki
         unit_of_measurement: "°C"
@@ -96,7 +96,7 @@ template:
           {% set entities = ['climate.klima_weroniki', 'climate.grzejnik_weroniki'] %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
-      
+
       - name: "Avg Temp Sypialnia"
         unique_id: avg_temp_sypialnia
         unit_of_measurement: "°C"
@@ -105,7 +105,7 @@ template:
           {% set entities = ['climate.klima_sypialnia', 'climate.grzejnik_sypialnia'] %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
-      
+
       - name: "Avg Temp Gabinet"
         unique_id: avg_temp_gabinet
         unit_of_measurement: "°C"
@@ -114,7 +114,7 @@ template:
           {% set entities = ['climate.klima_gabinet'] %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
-      
+
       - name: "Avg Temp Lazienka"
         unique_id: avg_temp_lazienka
         unit_of_measurement: "°C"
@@ -123,3 +123,13 @@ template:
           {% set entities = ['climate.grzejnik_lazienka'] %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+
+      - name: "Avg Temp Outdoor"
+        unique_id: avg_temp_outdoor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: >-
+          {% set entities = ['sensor.czujnik_wilgoci_1_temperature', 'sensor.czujnik_wilgoci_2_temperature', 'sensor.termometr_temperature'] %}
+          {% set temps = entities | map('states') | map('float', default=none) | select('number') | list %}
+          {% set fallback = state_attr('weather.zaciszna', 'temperature') %}
+          {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else fallback }}
