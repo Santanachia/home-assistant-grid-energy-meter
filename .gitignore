@@ -30,5 +30,8 @@ watchman_report.txt
 www/openrouter_response.txt
 www/media/*
 
+
+www/community/*
+www/custom_component_monitor/*
 custom_components/
 test/
