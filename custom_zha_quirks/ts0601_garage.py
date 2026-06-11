@@ -1,23 +1,30 @@
-"""Tuya Garage Door Opener (_TZE204_jktmrpoj, TS0601)."""
-# https://github.com/zigpy/zha-device-handlers/issues/1260#issuecomment-3444753271
+"""Tuya based cover and blinds."""
+# https://community.home-assistant.io/t/tuya-ts0601-zigbee-garage-door-opener/466400/79
 from typing import Dict
-from zigpy.profiles import zha
-from zigpy.quirks import CustomDevice
+
+import asyncio
 import zigpy.types as t
-from zigpy.zcl.clusters.general import Basic, Groups, Scenes, Time, Ota, GreenPowerProxy
+from zigpy.profiles import zgp, zha
+from zigpy.quirks import CustomDevice
+from zigpy.zcl.clusters.general import Basic, GreenPowerProxy, Groups, Ota, Scenes, Time
 from zigpy.zcl.clusters.security import IasZone
+from zigpy.zcl.foundation import Status
 
 from zhaquirks.const import (
     DEVICE_TYPE,
     ENDPOINTS,
     INPUT_CLUSTERS,
-    OUTPUT_CLUSTERS,
     MODELS_INFO,
+    OUTPUT_CLUSTERS,
     PROFILE_ID,
 )
 
-from zhaquirks.tuya import TuyaLocalCluster, TuyaDPType
-from zhaquirks.tuya.mcu import DPToAttributeMapping, TuyaMCUCluster
+from zhaquirks.tuya import NoManufacturerCluster, TuyaLocalCluster
+from zhaquirks.tuya.mcu import (
+    DPToAttributeMapping,
+    TuyaMCUCluster,
+    TuyaOnOff,
+)
 from zhaquirks.tuya.ts0601_dimmer import TuyaOnOffNM
 
 
@@ -25,7 +32,7 @@ ZONE_TYPE = 0x0001
 
 
 class ContactSwitchCluster(TuyaLocalCluster, IasZone):
-    """Contact sensor cluster for door status."""
+    """Tuya ContactSwitch Sensor."""
 
     _CONSTANT_ATTRIBUTES = {ZONE_TYPE: IasZone.ZoneType.Contact_Switch}
 
@@ -34,30 +41,29 @@ class ContactSwitchCluster(TuyaLocalCluster, IasZone):
         super()._update_attribute(attrid, value)
 
 
-class TuyaGarageManufCluster(TuyaMCUCluster):
-    """Tuya Garage Door Opener manufacturer cluster."""
+class TuyaGarageManufCluster(NoManufacturerCluster, TuyaMCUCluster):
+    """Tuya garage door opener."""
 
     attributes = TuyaMCUCluster.attributes.copy()
     attributes.update(
         {
-            0xEF02: ("countdown", t.uint32_t, True),
-            0xEF03: ("garage_door_contact", t.Bool, True),
-            0xEF04: ("run_time", t.uint32_t, True),
-            0xEF05: ("open_alarm_time", t.uint32_t, True),
-            0xEF0C: ("status", t.enum8, True),
+            # random attribute IDs
+            0xEF02: ("dp_2", t.uint32_t, True),
+            0xEF04: ("dp_4", t.uint32_t, True),
+            0xEF05: ("dp_5", t.uint32_t, True),
+            0xEF0B: ("dp_11", t.Bool, True),
+            0xEF0C: ("dp_12", t.enum8, True),
         }
     )
 
     dp_to_attribute: Dict[int, DPToAttributeMapping] = {
         1: DPToAttributeMapping(
-            TuyaOnOffNM.ep_attribute,
+            "momentary_switch",
             "on_off",
-            TuyaDPType.BOOL,
         ),
         2: DPToAttributeMapping(
             TuyaMCUCluster.ep_attribute,
-            "countdown",
-            TuyaDPType.VALUE,
+            "dp_2",
         ),
         3: DPToAttributeMapping(
             ContactSwitchCluster.ep_attribute,
@@ -67,30 +73,57 @@ class TuyaGarageManufCluster(TuyaMCUCluster):
         ),
         4: DPToAttributeMapping(
             TuyaMCUCluster.ep_attribute,
-            "run_time",
-            TuyaDPType.VALUE,
+            "dp_4",
         ),
         5: DPToAttributeMapping(
             TuyaMCUCluster.ep_attribute,
-            "open_alarm_time",
-            TuyaDPType.VALUE,
+            "dp_5",
+        ),
+        11: DPToAttributeMapping(
+            TuyaMCUCluster.ep_attribute,
+            "dp_11",
         ),
         12: DPToAttributeMapping(
             TuyaMCUCluster.ep_attribute,
-            "status",
-            TuyaDPType.ENUM,
+            "dp_12",
         ),
     }
 
-    data_point_handlers = {dp: "_dp_2_attr_update" for dp in dp_to_attribute.keys()}
+    data_point_handlers = {
+        1: "_dp_2_attr_update",
+        2: "_dp_2_attr_update",
+        3: "_dp_2_attr_update",
+        4: "_dp_2_attr_update",
+        5: "_dp_2_attr_update",
+        11: "_dp_2_attr_update",
+        12: "_dp_2_attr_update",
+    }
 
 
-class TuyaGarageSwitchJKTMRPOJ(CustomDevice):
-    """Custom quirk for Tuya Garage Door Opener (PJ-ZGD01)."""
+class TuyaMomentarySwitch(TuyaOnOffNM):
+    """Simuleert een momentary (drukknop) schakelaar."""
+
+    async def command(self, command_id, *args, manufacturer=None, expect_reply=True, tsn=None):
+        # Voer normale aan-actie uit
+        result = await super().command(command_id, *args, manufacturer=manufacturer, expect_reply=expect_reply, tsn=tsn)
+
+        # Alleen reageren op 'aan' commando (0x01)
+        if command_id == 0x01:
+            # Wacht kort en zet daarna terug naar 'uit'
+            await asyncio.sleep(0.5)
+            self._update_attribute(0x0000, False)
+
+        return result
+
+
+class TuyaGarageSwitchTO(CustomDevice):
+    """Tuya Garage switch."""
 
     signature = {
         MODELS_INFO: [
-            ("_TZE204_jktmrpoj", "TS0601"),
+            ("_TZE200_nklqjk62", "TS0601"),
+            ("_TZE200_wfxuhoea", "TS0601"),
+            ("_TZE204_nklqjk62", "TS0601"),
         ],
         ENDPOINTS: {
             1: {
@@ -105,8 +138,8 @@ class TuyaGarageSwitchJKTMRPOJ(CustomDevice):
                 OUTPUT_CLUSTERS: [Time.cluster_id, Ota.cluster_id],
             },
             242: {
-                PROFILE_ID: 41440,
-                DEVICE_TYPE: 97,
+                PROFILE_ID: zgp.PROFILE_ID,
+                DEVICE_TYPE: zgp.DeviceType.PROXY_BASIC,
                 INPUT_CLUSTERS: [],
                 OUTPUT_CLUSTERS: [GreenPowerProxy.cluster_id],
             },
@@ -122,21 +155,23 @@ class TuyaGarageSwitchJKTMRPOJ(CustomDevice):
                     Groups.cluster_id,
                     Scenes.cluster_id,
                     TuyaGarageManufCluster,
-                    TuyaOnOffNM,
+                    TuyaMomentarySwitch,  # <-- Hier vervangen
                 ],
                 OUTPUT_CLUSTERS: [Time.cluster_id, Ota.cluster_id],
             },
             2: {
                 PROFILE_ID: zha.PROFILE_ID,
                 DEVICE_TYPE: zha.DeviceType.IAS_ZONE,
-                INPUT_CLUSTERS: [ContactSwitchCluster],
+                INPUT_CLUSTERS: [
+                    ContactSwitchCluster
+                ],
                 OUTPUT_CLUSTERS: [],
             },
             242: {
-                PROFILE_ID: 0xA1E0,
-                DEVICE_TYPE: 0x0061,
+                PROFILE_ID: zgp.PROFILE_ID,
+                DEVICE_TYPE: zgp.DeviceType.PROXY_BASIC,
                 INPUT_CLUSTERS: [],
-                OUTPUT_CLUSTERS: [0x0021],
+                OUTPUT_CLUSTERS: [GreenPowerProxy.cluster_id],
             },
         },
     }

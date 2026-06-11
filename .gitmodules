@@ -1,0 +1,3 @@
+[submodule "deps/zha-device-handlers"]
+	path = deps/zha-device-handlers
+	url = https://github.com/zigpy/zha-device-handlers.git
