@@ -20,6 +20,11 @@ pora_spac_2:
       - parter
       - pietro
     data: {}
+  - action: switch.turn_off
+    metadata: {}
+    target:
+      entity_id: switch.smart_socket_1
+    data: {}
   alias: Pora spać
   description: ''
   icon: mdi:bed

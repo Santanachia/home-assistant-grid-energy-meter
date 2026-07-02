@@ -30,3 +30,5 @@ sonoff:
 zha:
   enable_quirks: true
   custom_quirks_path: /config/custom_zha_quirks
+
+tuya_diagnostics_patch:

@@ -14,6 +14,21 @@ Flow podzielony jest na dwie niezależne sekcje działające równolegle, co eli
 
 Obie sekcje korzystają ze wspólnej konfiguracji przechowywanej w `flow context` pod kluczem `hvac_config`, ładowanej z pliku `hvac_rooms_config.json`.
 
+### Cooling policy (config-driven)
+
+Cooling behavior is now explicitly described in room configuration:
+
+- `cooling_policy: "scheduled"` – room uses an explicit `cool_schedule` window.
+- `cooling_policy: "comfort"` – reserved for comfort-oriented cooling behavior (currently represented by an all-day schedule in config).
+
+Current setup:
+
+- `climate.klima_salon` → `cooling_policy: "comfort"` + all-day enabled schedule.
+- `climate.klima_krystiana` → `cooling_policy: "comfort"` + all-day enabled schedule.
+- `climate.klima_gabinet` → `cooling_policy: "scheduled"` + office schedule.
+- `climate.klima_weroniki` → `cooling_policy: "comfort"` + all-day enabled schedule.
+- `climate.klima_sypialnia` → `cooling_policy: "comfort"` + all-day enabled schedule.
+
 ---
 
 ## SEKCJA KONFIGURACYJNA
@@ -179,7 +194,7 @@ Wyzwalacz
   → Auto HVAC Enabled? (switch)  — przepuszcza tylko jeśli auto_hvac = ON
   → Get Current State            — odczytuje temp bieżącą, docelową, zewnętrzną, occupancy
   → Calculate Season             — wyznacza sezon; output 1 = AC path, output 2 = Radiator path
-  ├─ output 1 → Calculate Action → Set AC Mode & Quiet ─┐
+  ├─ output 1 → Calculate Action → Apply Cooling Policy → Set AC Mode & Quiet ─┐
   └─ output 2 → Set Radiator Mode ──────────────────────┤
                                                         └→ Call HA Service (Mode)
 ```
@@ -241,6 +256,14 @@ Dodatkowy **próg kalendarowy** (do celów informacyjnych):
 - Quiet mode (`switch.<name>_quiet`): zmieniany tylko gdy AC jest aktywne (heat lub cool)
   - Jeśli AC jest `off` – switch quiet pozostaje bez zmian
   - Komenda wysyłana tylko jeśli aktualny stan przełącznika różni się od docelowego
+
+### Funkcja: Apply Cooling Policy
+- Działa wyłącznie w sezonie `summer`
+- Wybiera konfigurację AC na podstawie `cooling_policy` (lub fallback do pierwszej jednostki AC)
+- Obsługiwane polityki:
+  - `disabled` → zawsze `off`
+  - `comfort` → `cool` gdy ktoś jest w domu i `current_temp > target_temp`
+  - `scheduled` (domyślnie) → `cool` tylko gdy `cool_schedule.enabled`, dzień/godzina pasuje oraz spełnione są warunki `home` i `too hot`
 
 ---
 
@@ -467,8 +490,12 @@ Heating turns ON when:
 
 Cooling turns ON when:
 
-- Room has cooling schedule enabled
+- Room has cooling schedule enabled (`cool_schedule.enabled: true`)
 - Within scheduled days and hours
 - Someone is home
 - Current temperature > Target temperature
 - Uses quiet mode when temperature difference ≤ quiet_mode_hysteresis
+
+Practical note:
+
+- Weronika room now has an all-day schedule (`00:00:00`–`23:59:59`, all days), so it is no longer blocked by missing cooling schedule.

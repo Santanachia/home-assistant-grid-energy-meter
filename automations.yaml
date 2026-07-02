@@ -167,7 +167,7 @@
   description: ''
   triggers:
   - entity_id:
-    - sensor.water_temperature
+    - sensor.tester_wody_temperature
     for:
       hours: 0
       minutes: 1
@@ -182,45 +182,6 @@
     target:
       entity_id: switch.smart_socket_1
     enabled: true
-  mode: single
-- id: '1725177007955'
-  alias: Pool sample
-  description: ''
-  triggers:
-  - hours: '*'
-    minutes: /15
-    seconds: '0'
-    trigger: time_pattern
-  conditions:
-  - condition: state
-    entity_id: switch.smart_socket_1
-    state: 'off'
-  - condition: state
-    entity_id: sensor.water_temperature
-    state: unavailable
-  - condition: state
-    entity_id: automation.pool_turn_off
-    state: 'on'
-  - condition: time
-    after: 07:00:00
-    before: '21:00:00'
-  actions:
-  - action: switch.turn_on
-    metadata: {}
-    data: {}
-    target:
-      entity_id: switch.smart_socket_1
-    enabled: true
-  - delay:
-      hours: 0
-      minutes: 0
-      seconds: 10
-      milliseconds: 0
-  - action: switch.turn_off
-    metadata: {}
-    data: {}
-    target:
-      entity_id: switch.smart_socket_1
   mode: single
 - id: '1733501736713'
   alias: Marcin left home

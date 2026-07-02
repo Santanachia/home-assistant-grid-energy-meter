@@ -75,61 +75,168 @@ template:
         unit_of_measurement: "°C"
         device_class: temperature
         state: >-
-          {% set entities = ['climate.klima_salon', 'climate.grzejnik_salon_l', 'climate.grzejnik_salon_r'] %}
+          {% set room = 'salon' %}
+          {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+        attributes:
+          devices_temps: >-
+            {% set room = 'salon' %}
+            {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
+            {% set ns = namespace(items=[]) %}
+            {% for e in entities %}
+              {% set t = state_attr(e, 'current_temperature') %}
+              {% if t is number %}
+                {% set label = state_attr(e, 'friendly_name') or e %}
+                {% set ns.items = ns.items + [label ~ ': ' ~ (t | round(1)) ~ '°C'] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
 
       - name: "Avg Temp Krystiana"
         unique_id: avg_temp_krystiana
         unit_of_measurement: "°C"
         device_class: temperature
         state: >-
-          {% set entities = ['climate.klima_krystiana', 'climate.grzejnik_krystiana'] %}
+          {% set room = 'krystiana' %}
+          {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+        attributes:
+          devices_temps: >-
+            {% set room = 'krystiana' %}
+            {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
+            {% set ns = namespace(items=[]) %}
+            {% for e in entities %}
+              {% set t = state_attr(e, 'current_temperature') %}
+              {% if t is number %}
+                {% set label = state_attr(e, 'friendly_name') or e %}
+                {% set ns.items = ns.items + [label ~ ': ' ~ (t | round(1)) ~ '°C'] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
 
       - name: "Avg Temp Weroniki"
         unique_id: avg_temp_weroniki
         unit_of_measurement: "°C"
         device_class: temperature
         state: >-
-          {% set entities = ['climate.klima_weroniki', 'climate.grzejnik_weroniki'] %}
+          {% set room = 'weroniki' %}
+          {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+        attributes:
+          devices_temps: >-
+            {% set room = 'weroniki' %}
+            {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
+            {% set ns = namespace(items=[]) %}
+            {% for e in entities %}
+              {% set t = state_attr(e, 'current_temperature') %}
+              {% if t is number %}
+                {% set label = state_attr(e, 'friendly_name') or e %}
+                {% set ns.items = ns.items + [label ~ ': ' ~ (t | round(1)) ~ '°C'] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
 
       - name: "Avg Temp Sypialnia"
         unique_id: avg_temp_sypialnia
         unit_of_measurement: "°C"
         device_class: temperature
         state: >-
-          {% set entities = ['climate.klima_sypialnia', 'climate.grzejnik_sypialnia'] %}
+          {% set room = 'sypialnia' %}
+          {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+        attributes:
+          devices_temps: >-
+            {% set room = 'sypialnia' %}
+            {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
+            {% set ns = namespace(items=[]) %}
+            {% for e in entities %}
+              {% set t = state_attr(e, 'current_temperature') %}
+              {% if t is number %}
+                {% set label = state_attr(e, 'friendly_name') or e %}
+                {% set ns.items = ns.items + [label ~ ': ' ~ (t | round(1)) ~ '°C'] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
 
       - name: "Avg Temp Gabinet"
         unique_id: avg_temp_gabinet
         unit_of_measurement: "°C"
         device_class: temperature
         state: >-
-          {% set entities = ['climate.klima_gabinet'] %}
+          {% set room = 'gabinet' %}
+          {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+        attributes:
+          devices_temps: >-
+            {% set room = 'gabinet' %}
+            {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
+            {% set ns = namespace(items=[]) %}
+            {% for e in entities %}
+              {% set t = state_attr(e, 'current_temperature') %}
+              {% if t is number %}
+                {% set label = state_attr(e, 'friendly_name') or e %}
+                {% set ns.items = ns.items + [label ~ ': ' ~ (t | round(1)) ~ '°C'] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
 
       - name: "Avg Temp Lazienka"
         unique_id: avg_temp_lazienka
         unit_of_measurement: "°C"
         device_class: temperature
         state: >-
-          {% set entities = ['climate.grzejnik_lazienka'] %}
+          {% set room = 'lazienka' %}
+          {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
           {% set temps = entities | map('state_attr', 'current_temperature') | select('number') | list %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else none }}
+        attributes:
+          devices_temps: >-
+            {% set room = 'lazienka' %}
+            {% set entities = states.climate | map(attribute='entity_id') | select('search', '_' ~ room ~ '(_|$)') | list %}
+            {% set ns = namespace(items=[]) %}
+            {% for e in entities %}
+              {% set t = state_attr(e, 'current_temperature') %}
+              {% if t is number %}
+                {% set label = state_attr(e, 'friendly_name') or e %}
+                {% set ns.items = ns.items + [label ~ ': ' ~ (t | round(1)) ~ '°C'] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
 
       - name: "Avg Temp Outdoor"
         unique_id: avg_temp_outdoor
         unit_of_measurement: "°C"
         device_class: temperature
         state: >-
-          {% set entities = ['sensor.czujnik_wilgoci_1_temperature', 'sensor.czujnik_wilgoci_2_temperature', 'sensor.termometr_temperature'] %}
+          {% set ns = namespace(entities=[]) %}
+          {% for s in states.sensor %}
+            {% if s.entity_id is search('_temperature$') and area_id(s.entity_id) == 'garden' %}
+              {% set ns.entities = ns.entities + [s.entity_id] %}
+            {% endif %}
+          {% endfor %}
+          {% set entities = ns.entities %}
           {% set temps = entities | map('states') | map('float', default=none) | select('number') | list %}
           {% set fallback = state_attr('weather.zaciszna', 'temperature') %}
           {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else fallback }}
+        attributes:
+          devices_temps: >-
+            {% set ns = namespace(entities=[], items=[]) %}
+            {% for s in states.sensor %}
+              {% if s.entity_id is search('_temperature$') and area_id(s.entity_id) == 'garden' %}
+                {% set ns.entities = ns.entities + [s.entity_id] %}
+              {% endif %}
+            {% endfor %}
+            {% set entities = ns.entities %}
+            {% for e in entities %}
+              {% set t = states(e) | float(default=none) %}
+              {% if t is number %}
+                {% set label = state_attr(e, 'friendly_name') or e %}
+                {% set ns.items = ns.items + [label ~ ': ' ~ (t | round(1)) ~ '°C'] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
