@@ -1,14 +1,12 @@
-"""Tuya based cover and blinds."""
-# https://community.home-assistant.io/t/tuya-ts0601-zigbee-garage-door-opener/466400/79
-from typing import Dict
+"""Tuya garage opener quirk exposed as native cover (impulse control)."""
 
-import asyncio
-import zigpy.types as t
 from zigpy.profiles import zgp, zha
 from zigpy.quirks import CustomDevice
+import zigpy.types as t
+from zigpy.zcl import foundation
+from zigpy.zcl.clusters.closures import WindowCovering
 from zigpy.zcl.clusters.general import Basic, GreenPowerProxy, Groups, Ota, Scenes, Time
 from zigpy.zcl.clusters.security import IasZone
-from zigpy.zcl.foundation import Status
 
 from zhaquirks.const import (
     DEVICE_TYPE,
@@ -18,75 +16,117 @@ from zhaquirks.const import (
     OUTPUT_CLUSTERS,
     PROFILE_ID,
 )
-
-from zhaquirks.tuya import NoManufacturerCluster, TuyaLocalCluster
+from zhaquirks.tuya import TUYA_MCU_COMMAND
+from zhaquirks.tuya import TuyaLocalCluster
 from zhaquirks.tuya.mcu import (
     DPToAttributeMapping,
+    TuyaClusterData,
     TuyaMCUCluster,
-    TuyaOnOff,
+    TuyaWindowCovering,
 )
-from zhaquirks.tuya.ts0601_dimmer import TuyaOnOffNM
+
+TUYA_MANUFACTURER_GARAGE = "tuya_manufacturer_garage"
 
 
-ZONE_TYPE = 0x0001
+class TuyaGarageImpulseCover(TuyaWindowCovering):
+    """Tuya cover cluster that sends the same impulse for open/close/stop."""
+
+    async def command(
+        self,
+        command_id: foundation.GeneralCommand | int | t.uint8_t,
+        *args,
+        manufacturer: int | t.uint16_t | None = None,
+        expect_reply: bool = True,
+        tsn: int | t.uint8_t | None = None,
+        **kwargs,
+    ):
+        """Map cover commands to the module's single impulse button DP."""
+        if command_id in (
+            WindowCovering.ServerCommandDefs.up_open.id,
+            WindowCovering.ServerCommandDefs.down_close.id,
+            WindowCovering.ServerCommandDefs.stop.id,
+        ):
+            cluster_data = TuyaClusterData(
+                endpoint_id=self.endpoint.endpoint_id,
+                cluster_name=TUYA_MANUFACTURER_GARAGE,
+                cluster_attr="button",
+                attr_value=True,
+                expect_reply=expect_reply,
+                manufacturer=manufacturer,
+            )
+            self.endpoint.device.command_bus.listener_event(TUYA_MCU_COMMAND, cluster_data)
+            return foundation.GENERAL_COMMANDS[
+                foundation.GeneralCommand.Default_Response
+            ].schema(command_id=command_id, status=foundation.Status.SUCCESS)
+
+        return await super().command(
+            command_id,
+            *args,
+            manufacturer=manufacturer,
+            expect_reply=expect_reply,
+            tsn=tsn,
+            **kwargs,
+        )
 
 
-class ContactSwitchCluster(TuyaLocalCluster, IasZone):
-    """Tuya ContactSwitch Sensor."""
+class TuyaGarageIasContact(IasZone, TuyaLocalCluster):
+    """Local IAS contact cluster for garage door state."""
 
-    _CONSTANT_ATTRIBUTES = {ZONE_TYPE: IasZone.ZoneType.Contact_Switch}
-
-    def _update_attribute(self, attrid, value):
-        self.debug("_update_attribute '%s': %s", attrid, value)
-        super()._update_attribute(attrid, value)
+    _CONSTANT_ATTRIBUTES = {
+        IasZone.AttributeDefs.zone_type.id: IasZone.ZoneType.Contact_Switch
+    }
 
 
-class TuyaGarageManufCluster(NoManufacturerCluster, TuyaMCUCluster):
-    """Tuya garage door opener."""
+class TuyaGarageManufCluster(TuyaMCUCluster):
+    """Tuya garage door opener manufacturer cluster."""
 
-    attributes = TuyaMCUCluster.attributes.copy()
-    attributes.update(
-        {
-            # random attribute IDs
-            0xEF02: ("dp_2", t.uint32_t, True),
-            0xEF04: ("dp_4", t.uint32_t, True),
-            0xEF05: ("dp_5", t.uint32_t, True),
-            0xEF0B: ("dp_11", t.Bool, True),
-            0xEF0C: ("dp_12", t.enum8, True),
-        }
-    )
+    ep_attribute = TUYA_MANUFACTURER_GARAGE
 
-    dp_to_attribute: Dict[int, DPToAttributeMapping] = {
-        1: DPToAttributeMapping(
-            "momentary_switch",
-            "on_off",
-        ),
-        2: DPToAttributeMapping(
-            TuyaMCUCluster.ep_attribute,
-            "dp_2",
-        ),
-        3: DPToAttributeMapping(
-            ContactSwitchCluster.ep_attribute,
-            "zone_status",
-            lambda x: IasZone.ZoneStatus.Alarm_1 if x else 0,
-            endpoint_id=2,
-        ),
-        4: DPToAttributeMapping(
-            TuyaMCUCluster.ep_attribute,
-            "dp_4",
-        ),
-        5: DPToAttributeMapping(
-            TuyaMCUCluster.ep_attribute,
-            "dp_5",
-        ),
-        11: DPToAttributeMapping(
-            TuyaMCUCluster.ep_attribute,
-            "dp_11",
-        ),
-        12: DPToAttributeMapping(
-            TuyaMCUCluster.ep_attribute,
-            "dp_12",
-        ),
+    class AttributeDefs(TuyaMCUCluster.AttributeDefs):
+        """Attribute definitions."""
+
+        button = foundation.ZCLAttributeDef(
+            id=0xEF01, type=t.Bool, is_manufacturer_specific=True
+        )
+        dp_2 = foundation.ZCLAttributeDef(
+            id=0xEF02, type=t.uint32_t, is_manufacturer_specific=True
+        )
+        contact_sensor = foundation.ZCLAttributeDef(
+            id=0xEF03, type=t.Bool, is_manufacturer_specific=True
+        )
+        dp_4 = foundation.ZCLAttributeDef(
+            id=0xEF04, type=t.uint32_t, is_manufacturer_specific=True
+        )
+        dp_5 = foundation.ZCLAttributeDef(
+            id=0xEF05, type=t.uint32_t, is_manufacturer_specific=True
+        )
+        dp_11 = foundation.ZCLAttributeDef(
+            id=0xEF0B, type=t.Bool, is_manufacturer_specific=True
+        )
+        dp_12 = foundation.ZCLAttributeDef(
+            id=0xEF0C, type=t.enum8, is_manufacturer_specific=True
+        )
+
+    dp_to_attribute: dict[int, DPToAttributeMapping | list[DPToAttributeMapping]] = {
+        1: DPToAttributeMapping(TUYA_MANUFACTURER_GARAGE, "button"),
+        2: DPToAttributeMapping(TUYA_MANUFACTURER_GARAGE, "dp_2"),
+        3: [
+            DPToAttributeMapping(
+                TuyaGarageImpulseCover.ep_attribute,
+                WindowCovering.AttributeDefs.current_position_lift_percentage.name,
+                converter=lambda x: 0 if x else 100,
+            ),
+            DPToAttributeMapping(
+                TuyaGarageIasContact.ep_attribute,
+                IasZone.AttributeDefs.zone_status.name,
+                converter=lambda x: IasZone.ZoneStatus.Alarm_1 if x else 0,
+                endpoint_id=2,
+            ),
+        ],
+        4: DPToAttributeMapping(TUYA_MANUFACTURER_GARAGE, "dp_4"),
+        5: DPToAttributeMapping(TUYA_MANUFACTURER_GARAGE, "dp_5"),
+        11: DPToAttributeMapping(TUYA_MANUFACTURER_GARAGE, "dp_11"),
+        12: DPToAttributeMapping(TUYA_MANUFACTURER_GARAGE, "dp_12"),
     }
 
     data_point_handlers = {
@@ -100,24 +140,8 @@ class TuyaGarageManufCluster(NoManufacturerCluster, TuyaMCUCluster):
     }
 
 
-class TuyaMomentarySwitch(TuyaOnOffNM):
-    """Simuleert een momentary (drukknop) schakelaar."""
-
-    async def command(self, command_id, *args, manufacturer=None, expect_reply=True, tsn=None):
-        # Voer normale aan-actie uit
-        result = await super().command(command_id, *args, manufacturer=manufacturer, expect_reply=expect_reply, tsn=tsn)
-
-        # Alleen reageren op 'aan' commando (0x01)
-        if command_id == 0x01:
-            # Wacht kort en zet daarna terug naar 'uit'
-            await asyncio.sleep(0.5)
-            self._update_attribute(0x0000, False)
-
-        return result
-
-
-class TuyaGarageSwitchTO(CustomDevice):
-    """Tuya Garage switch."""
+class TuyaGarageCoverTO(CustomDevice):
+    """Tuya garage opener exposed as cover entity."""
 
     signature = {
         MODELS_INFO: [
@@ -149,22 +173,21 @@ class TuyaGarageSwitchTO(CustomDevice):
     replacement = {
         ENDPOINTS: {
             1: {
-                DEVICE_TYPE: zha.DeviceType.ON_OFF_LIGHT,
+                PROFILE_ID: zha.PROFILE_ID,
+                DEVICE_TYPE: zha.DeviceType.WINDOW_COVERING_DEVICE,
                 INPUT_CLUSTERS: [
                     Basic.cluster_id,
                     Groups.cluster_id,
                     Scenes.cluster_id,
                     TuyaGarageManufCluster,
-                    TuyaMomentarySwitch,  # <-- Hier vervangen
+                    TuyaGarageImpulseCover,
                 ],
                 OUTPUT_CLUSTERS: [Time.cluster_id, Ota.cluster_id],
             },
             2: {
                 PROFILE_ID: zha.PROFILE_ID,
                 DEVICE_TYPE: zha.DeviceType.IAS_ZONE,
-                INPUT_CLUSTERS: [
-                    ContactSwitchCluster
-                ],
+                INPUT_CLUSTERS: [TuyaGarageIasContact],
                 OUTPUT_CLUSTERS: [],
             },
             242: {
