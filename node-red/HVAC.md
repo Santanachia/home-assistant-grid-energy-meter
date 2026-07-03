@@ -20,6 +20,7 @@ This document is the baseline ruleset for refactoring `hvac_control_flow.json` a
 - `base_temp_comfort` (default `22`)
 - `base_temp_mid` is also used when `var.target_temp_<room>` is unavailable
 - `fallback_outdoor_temp` (default `10`) - used when outdoor sensor is unavailable
+- Outdoor sensor source is hardcoded in flow to `sensor.avg_temp_outdoor` (config key `global_settings.outdoor_temp_sensor` is not used by flow)
 - `min_target_temp` (default `8`)
 - `max_target_temp` (default `30`)
 
@@ -258,6 +259,8 @@ When `cool` first appears, the room state timestamp starts the delay timer. Cool
 Before delay elapses, flow now uses **hold semantics** (`ac_delay_hold=true`): no AC mode command is sent (instead of forcing `off`). This means delay truly postpones turning cooling on and does not actively switch units off while waiting.
 
 A periodic trigger (`Every 1 min (AC delay re-check)`) re-runs mode evaluation so delayed cooling can activate even when no new HA state change event arrives.
+The timer now passes through `Route Active AC Delay Rooms`, which emits only rooms with active `acCoolRequest* == true` state.
+If no room has an active cool request, the flow exits early and does not continue through mode evaluation.
 
 ### Summer anti-flapping hysteresis (`Calculate AC Action`)
 
@@ -320,12 +323,60 @@ Output contract of `Apply AC Delay Thresholds` (2 outputs):
 - `calendar.santanachia_gmail_com`
 - `calendar.swieta_w_polsce`
 
+### Temperature trigger routing scope
+
+- `Temperature Triggers` now passes through `Route Temperature Trigger Scope` and then directly to `Get Room Config (Temp)`.
+- Routing is targeted by trigger entity:
+	- `input_select.ogrzewanie_salon` -> `salon`
+	- `input_select.ogrzewanie_sypialnia` -> `sypialnia`
+	- `input_select.ogrzewanie_gabinet` -> `gabinet`
+	- `input_select.ogrzewanie_krystian` -> `krystiana` (name normalized)
+	- `input_select.ogrzewanie_weronika` -> `weroniki` (name normalized)
+	- `calendar.krystianbielecki16_gmail_com` -> `krystiana`
+	- `calendar.santanachia_gmail_com` -> `gabinet`
+- `calendar.swieta_w_polsce` is treated as a global trigger and fans out to all configured rooms.
+
 ### Mode triggers
-- `zone.home`
-- `input_select.pora_roku`
-- `sensor.avg_temp_.*`
-- `schedule.krystian_at_school`
-- `schedule.weronika_at_school`
+- `Mode Triggers (Global)`:
+	- `zone.home`
+	- `input_select.pora_roku`
+- `Mode Triggers (Targeted)`:
+	- `sensor.avg_temp_.*`
+	- `schedule.krystian_at_school`
+	- `schedule.weronika_at_school`
+
+### Mode trigger routing scope
+
+- `Mode Triggers (Global)` goes directly to `Trigger All Rooms (Mode)`.
+
+- `Mode Triggers (Targeted)` passes through `Route Mode Trigger Scope` (single output).
+
+- Global triggers keep full-room evaluation via `Trigger All Rooms (Mode)`:
+	- `zone.home`
+	- `input_select.pora_roku`
+- Selective triggers bypass `Trigger All Rooms (Mode)` and go directly to `Get Room Config (Mode)`:
+	- `schedule.krystian_at_school` -> `krystiana` + `salon`
+	- `schedule.weronika_at_school` -> `weroniki` + `salon`
+	- `sensor.avg_temp_<room>` -> `<room>` only
+- For non-room `sensor.avg_temp_*` entities (for example outdoor), flow still bypasses `Trigger All Rooms (Mode)` and fans out directly to all configured rooms.
+
+### Boolean mode-state trigger (merged path)
+
+- `Sick State Changes` and `Auto HVAC State Changes` are merged into one trigger: `Boolean HVAC State Changes`.
+- The first node after it is `Handle Boolean HVAC Changes` and it handles all `input_boolean` mode-related updates in one place:
+	- `input_boolean.auto_hvac_*` -> triggers only that room.
+	- `input_boolean.weronika_chora` / `input_boolean.krystian_chory` -> triggers person room + `salon`.
+	- `input_boolean.goscie` -> triggers `gabinet` + `salon`.
+- `Handle Boolean HVAC Changes` no longer mutates `hvac_config` for these booleans.
+- Source of truth for boolean state is Home Assistant entities read downstream (`Get Room Config (Mode)` / room logic), not cached writes in flow config.
+- `Store Config in Flow Context` also keeps only static config metadata (no runtime hydration of `auto_hvac_enabled`, `isSick`, `sickPeople`).
+
+### Climate attribute trigger routing
+
+- `Climate Attribute Changes` (`climate.klima_.*|climate.grzejnik_.*`) is used only for target-temperature attribute changes.
+- After `Filter: Target Temp Changed`, the flow resolves the room from `hvac_config.rooms[*].climate_entities`.
+- The message is routed directly to `Get Room Config (Mode)` for that single room.
+- This path intentionally bypasses `Trigger All Rooms (Mode)` to avoid duplicate logs and unnecessary full-room reevaluation.
 
 ### Live entities matching `sensor.avg_temp_.*` (from MariaDB via SQLTools connection)
 - `sensor.avg_temp_gabinet`

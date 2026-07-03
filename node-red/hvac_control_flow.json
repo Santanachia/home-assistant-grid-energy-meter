@@ -1,15 +1,15 @@
 [
     {
-        "id": "03e998a30b924d36",
+        "id": "7fee6dc4ca6c5bc1",
         "type": "tab",
         "label": "HVAC Control v3",
         "disabled": false,
         "info": "Refactored HVAC system with two separate sections:\n\n1. TEMPERATURE CONTROL - calculates and sets target temperature\n2. HVAC MODE CONTROL - manages heat/cool/off modes and quiet mode\n\nThese sections operate independently to avoid race conditions."
     },
     {
-        "id": "769b5f7d1b8571b8",
+        "id": "4e1500d2df9b5bdf",
         "type": "comment",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "═══════════════════ CONFIGURATION SECTION ═══════════════════",
         "info": "Loads and maintains HVAC configuration from JSON file",
         "x": 330,
@@ -17,9 +17,9 @@
         "wires": []
     },
     {
-        "id": "24910887d6f65167",
+        "id": "30036a69e5bdc80f",
         "type": "inject",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Initialize on Deploy",
         "props": [
             {
@@ -37,14 +37,14 @@
         "y": 80,
         "wires": [
             [
-                "3091fe566c3036e9"
+                "767556d750a7cbf2"
             ]
         ]
     },
     {
-        "id": "9e28ebd0ad33c0dd",
+        "id": "780c30a7e42f53bb",
         "type": "server-events",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Home Assistant Started",
         "server": "efc45955.278178",
         "version": 3,
@@ -63,14 +63,14 @@
         "y": 120,
         "wires": [
             [
-                "3091fe566c3036e9"
+                "767556d750a7cbf2"
             ]
         ]
     },
     {
-        "id": "3091fe566c3036e9",
+        "id": "767556d750a7cbf2",
         "type": "file in",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Read hvac_rooms_config.json",
         "filename": "/homeassistant/node-red/hvac_rooms_config.json",
         "filenameType": "str",
@@ -83,14 +83,14 @@
         "y": 100,
         "wires": [
             [
-                "da77da817b585efc"
+                "d6d8175cd5b3552b"
             ]
         ]
     },
     {
-        "id": "da77da817b585efc",
+        "id": "d6d8175cd5b3552b",
         "type": "json",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Parse JSON",
         "property": "payload",
         "action": "obj",
@@ -99,16 +99,16 @@
         "y": 100,
         "wires": [
             [
-                "ee2f27524f66997c"
+                "d9856ef91a1a2d2b"
             ]
         ]
     },
     {
-        "id": "ee2f27524f66997c",
+        "id": "d9856ef91a1a2d2b",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Store Config in Flow Context",
-        "func": "const config = msg.payload;\n\n// Validate configuration structure\nif (!config || !config.rooms || !config.global_settings) {\n    node.error('Invalid configuration structure - missing rooms or global_settings');\n    node.status({fill: 'red', shape: 'ring', text: 'Invalid config'});\n    return null;\n}\n\n// Get Home Assistant states\nconst states = global.get('homeassistant.homeAssistant.states');\n\n// Check if Home Assistant states are available\nif (!states) {\n    node.error('Home Assistant states not available yet - please wait for HA to start');\n    node.status({fill: 'red', shape: 'ring', text: 'Waiting for HA states'});\n    return null;\n}\n\n// Get current auto_hvac states for each room\nfor (const [roomKey, roomConfig] of Object.entries(config.rooms)) {\n    const autoHvacEntity = `input_boolean.auto_hvac_${roomKey}`;\n    const entityState = states[autoHvacEntity]?.state;\n    roomConfig.auto_hvac_enabled = entityState === 'on';\n}\n\n// Get and set sick states\nconst sickStates = {\n    weronika: states['input_boolean.weronika_chora']?.state === 'on',\n    krystian: states['input_boolean.krystian_chory']?.state === 'on'\n};\n\n// Update individual room sick states\nif (config.rooms.weroniki) config.rooms.weroniki.isSick = sickStates.weronika;\nif (config.rooms.krystiana) config.rooms.krystiana.isSick = sickStates.krystian;\n\n// Update salon's sickPeople object\nif (config.rooms.salon) {\n    config.rooms.salon.sickPeople = {\n        weronika: sickStates.weronika,\n        krystian: sickStates.krystian\n    };\n}\n\n// Save to flow context\nflow.set('hvac_config', config);\n\nconst roomCount = Object.keys(config.rooms).length;\nconst sickCount = Object.values(sickStates).filter(Boolean).length;\n\nconst statusText = sickCount > 0 \n    ? `${roomCount} rooms, ${sickCount} sick` \n    : `${roomCount} rooms`;\n\nnode.status({fill: sickCount > 0 ? 'red' : 'green', shape: 'dot', text: statusText});\nnode.log(`HVAC config loaded: ${statusText}`);\n\n// Trigger both sections\nmsg.configLoaded = true;\nreturn msg;",
+        "func": "const config = msg.payload;\n\n// Validate configuration structure\nif (!config || !config.rooms || !config.global_settings) {\n    node.error('Invalid configuration structure - missing rooms or global_settings');\n    node.status({fill: 'red', shape: 'ring', text: 'Invalid config'});\n    return null;\n}\n\n// Get Home Assistant states for status/diagnostic only\nconst states = global.get('homeassistant.homeAssistant.states');\n\n// Check if Home Assistant states are available\nif (!states) {\n    node.error('Home Assistant states not available yet - please wait for HA to start');\n    node.status({fill: 'red', shape: 'ring', text: 'Waiting for HA states'});\n    return null;\n}\n\n// Save static config to flow context\nflow.set('hvac_config', config);\n\nconst roomCount = Object.keys(config.rooms).length;\nconst sickCount = [\n    states['input_boolean.weronika_chora']?.state === 'on',\n    states['input_boolean.krystian_chory']?.state === 'on'\n].filter(Boolean).length;\n\nconst statusText = sickCount > 0 \n    ? `${roomCount} rooms, ${sickCount} sick` \n    : `${roomCount} rooms`;\n\nnode.status({fill: sickCount > 0 ? 'red' : 'green', shape: 'dot', text: statusText});\nnode.log(`HVAC config loaded: ${statusText}`);\n\n// Trigger both sections\nmsg.configLoaded = true;\nreturn msg;",
         "outputs": 1,
         "timeout": "",
         "noerr": 0,
@@ -119,14 +119,14 @@
         "y": 100,
         "wires": [
             [
-                "dd19604da6fed6e8"
+                "5c243fc5ea8b3416"
             ]
         ]
     },
     {
-        "id": "c298c90ddfa05561",
+        "id": "5bf3e2ca1d63ee2c",
         "type": "comment",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "═══════════════════ SECTION 1: TEMPERATURE CONTROL ═══════════════════",
         "info": "This section calculates and sets target temperatures for all rooms.\nRuns independently of HVAC mode control.\n\nTriggers:\n- Every 15 minutes (cron)\n- Mode changes (input_select.ogrzewanie_*)\n\nOutput:\n- Updates var.target_temp_* entities in Home Assistant\n- Sets temperature on climate entities",
         "x": 370,
@@ -134,9 +134,9 @@
         "wires": []
     },
     {
-        "id": "f3b0f5cb1b4939ee",
+        "id": "f47d5320f971b7a8",
         "type": "cronplus",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Every 15 min",
         "outputField": "payload",
         "timeZone": "",
@@ -159,18 +159,18 @@
                 "solarEvents": "sunrise,sunset"
             }
         ],
-        "x": 210,
+        "x": 170,
         "y": 280,
         "wires": [
             [
-                "8078ba982ac292dc"
+                "491328a37aa02a34"
             ]
         ]
     },
     {
-        "id": "8078ba982ac292dc",
+        "id": "491328a37aa02a34",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Trigger All Rooms (Temp)",
         "func": "const config = flow.get('hvac_config');\n\nif (!config || !config.rooms) {\n    node.status({fill: 'yellow', shape: 'ring', text: 'Config not loaded'});\n    return null;\n}\n\nconst messages = [];\nfor (const roomKey of Object.keys(config.rooms)) {\n    messages.push({\n        room: roomKey,\n        section: 'temperature'\n    });\n}\n\nnode.status({fill: 'blue', shape: 'dot', text: `${messages.length} rooms`});\nreturn [messages];",
         "outputs": 1,
@@ -179,18 +179,18 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 470,
-        "y": 240,
+        "x": 450,
+        "y": 280,
         "wires": [
             [
-                "10dc873cc4ab92ed"
+                "9088194687dd40f0"
             ]
         ]
     },
     {
-        "id": "10dc873cc4ab92ed",
+        "id": "9088194687dd40f0",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Get Room Config (Temp)",
         "func": "const config = flow.get('hvac_config');\nconst roomKey = msg.room;\n\nif (!config || !config.rooms || !config.rooms[roomKey]) {\n    node.error(`Room ${roomKey} not found in config`);\n    return null;\n}\n\n// Refresh auto_hvac state from HA\nconst states = global.get('homeassistant.homeAssistant.states');\nconst autoHvacEntity = `input_boolean.auto_hvac_${roomKey}`;\nconst autoHvacEnabled = states[autoHvacEntity]?.state === 'on';\n\nmsg.room_config = config.rooms[roomKey];\nmsg.global_settings = config.global_settings;\nmsg.auto_hvac_enabled = autoHvacEnabled;\n\nnode.status({fill: 'green', shape: 'dot', text: roomKey});\nreturn msg;",
         "outputs": 1,
@@ -203,14 +203,14 @@
         "y": 240,
         "wires": [
             [
-                "2bb7771173a75525"
+                "6d7a7a263f17c45b"
             ]
         ]
     },
     {
-        "id": "2bb7771173a75525",
+        "id": "6d7a7a263f17c45b",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Calculate Target Temperature",
         "func": "const room = msg.room;\nconst states = global.get('homeassistant.homeAssistant.states');\nconst globalSettings = msg.global_settings || {};\n\nif (!states) {\n    node.warn(`States not available for room ${room}`);\n    return [null, null];\n}\n\n// ======== HELPER FUNCTIONS ========\nconst getState = (entityId) => states[entityId]?.state;\nconst isState = (entityId, value) => getState(entityId) === value;\nconst getStateInt = (entityId) => parseInt(getState(entityId)) || 0;\nconst readConfigNumber = (key, fallback) => {\n    const value = parseFloat(globalSettings[key]);\n    return Number.isFinite(value) ? value : fallback;\n};\n\n// Time helper functions\nconst now = new Date();\nconst todayAt = (time) => {\n    const [h, m, s = 0] = time.split(':').map(Number);\n    const d = new Date(now);\n    d.setHours(h, m, s, 0);\n    return d;\n};\nconst isBetween = (start, end) => now >= todayAt(start) && now <= todayAt(end);\n\n// ======== GLOBAL VARIABLES ========\nconst baseLow = readConfigNumber('base_temp_low', 17);\nconst baseMid = readConfigNumber('base_temp_mid', 20);\nconst baseComfort = readConfigNumber('base_temp_comfort', 22);\nconst summerCoolingTarget = readConfigNumber('summer_cooling_target', 24);\nconst minTargetTemp = readConfigNumber('min_target_temp', 8);\nconst maxTargetTemp = readConfigNumber('max_target_temp', 30);\n\nconst temperatures = {\n    low: baseLow,\n    mid: baseMid,\n    comfort: baseComfort\n};\n\n// Free-day detection\nconst isCalendarHoliday = isState('calendar.swieta_w_polsce', 'on');\nconst jsWeekend = [6, 0].includes(now.getDay());\nconst isFreeDay = jsWeekend || isCalendarHoliday;\n\nconst conditions = {\n    homeOccupancy: getStateInt('zone.home'),\n    isWeekend: isFreeDay,\n    krystianChory: isState('input_boolean.krystian_chory', 'on'),\n    weronikaChora: isState('input_boolean.weronika_chora', 'on'),\n    goscie: isState('input_boolean.goscie', 'on')\n};\n\n// Resolve operational season (same rules as mode section)\nconst manualSeason = getState('input_select.pora_roku');\nconst winterThreshold = readConfigNumber('winter_threshold', 15);\nconst summerThreshold = readConfigNumber('summer_threshold', 22);\nconst outdoorSensor = globalSettings.outdoor_temp_sensor || 'sensor.avg_temp_outdoor';\nlet outdoorTemp = parseFloat(getState(outdoorSensor));\nif (!Number.isFinite(outdoorTemp)) {\n    outdoorTemp = readConfigNumber('fallback_outdoor_temp', 10);\n}\n\nlet currentSeason;\nif (manualSeason === 'Lato') {\n    currentSeason = 'summer';\n} else if (manualSeason === 'Zima') {\n    currentSeason = 'winter';\n} else {\n    if (outdoorTemp < winterThreshold) currentSeason = 'winter';\n    else if (outdoorTemp > summerThreshold) currentSeason = 'summer';\n    else currentSeason = 'transition';\n}\n\n// ======== ROOM-SPECIFIC CALCULATION FUNCTIONS ========\nfunction calculateSalonTemp() {\n    const mode = getState('input_select.ogrzewanie_salon');\n    if (mode === 'Comfort') return temperatures.comfort;\n    if (mode === 'Eco') return temperatures.low;\n    if (mode === 'Auto') {\n        if (!isBetween('6:00', '22:00')) return temperatures.low;\n        if (conditions.homeOccupancy === 0) return temperatures.low;\n        const sickDayActive = (conditions.krystianChory || conditions.weronikaChora) && isBetween('7:00', '20:00');\n        const guestsActive = conditions.goscie && isBetween('7:00', '20:00');\n        const eveningTime = isBetween(conditions.isWeekend ? '06:00' : '15:45', '20:00');\n        if (sickDayActive || guestsActive || eveningTime) return temperatures.comfort;\n    }\n    return temperatures.mid;\n}\n\nfunction calculateKrystianaTemp() {\n    const mode = getState('input_select.ogrzewanie_krystian');\n    const isMorning = !conditions.isWeekend && isBetween('6:00', '7:15');\n\n    if (mode === 'Comfort') return temperatures.comfort + (isMorning ? 1 : 0);\n    if (mode === 'Eco') return temperatures.low;\n    if (mode === 'Auto') {\n\n        // różne godziny końca szkoły w zależności od dnia\n        const schoolEnd = (now.getDay() === 3 || now.getDay() === 5) ? '13:30' : '15:30';\n        const schoolHours = !conditions.krystianChory && !conditions.isWeekend && isBetween('7:15', schoolEnd);\n\n        if (conditions.homeOccupancy === 0 || isState('calendar.krystianbielecki16_gmail_com', 'on') || schoolHours) return temperatures.low;\n\n        const eveningTime = !conditions.isWeekend && isBetween('15:30', '21:30');\n        const weekendActive = conditions.isWeekend && isBetween('6:00', '21:30');\n\n        if (isMorning || eveningTime || weekendActive) return temperatures.comfort + (isMorning ? 1 : 0);\n    }\n    return temperatures.mid;\n}\n\nfunction calculateWeronikTemp() {\n    const mode = getState('input_select.ogrzewanie_weronika');\n    const isMorning = !conditions.isWeekend && isBetween('6:00', '7:15');\n    \n    if (mode === 'Comfort') return temperatures.comfort + (isMorning ? 1 : 0);\n    if (mode === 'Eco') return temperatures.low;\n    if (mode === 'Auto') {\n        const nobodyHome = conditions.homeOccupancy === 0;\n        const schoolHours = !conditions.weronikaChora && !conditions.isWeekend && isBetween('7:15', '15:30');\n        if (nobodyHome || schoolHours) return temperatures.low;\n        const morningPrep = isMorning;\n        const eveningTime = !conditions.isWeekend && isBetween('15:30', '21:30');\n        const weekendActive = conditions.isWeekend && isBetween('6:00', '21:30');\n        if (morningPrep || eveningTime || weekendActive) return temperatures.comfort + (isMorning ? 1 : 0);\n    }\n    return temperatures.mid;\n}\n\nfunction calculateSypialniaTemp() {\n    const mode = getState('input_select.ogrzewanie_sypialnia');\n    const isMorning = isBetween('5:20', conditions.isWeekend ? '8:15' : '7:15');\n    \n    if (mode === 'Comfort') return temperatures.comfort + (isMorning ? 1 : 0);\n    if (mode === 'Eco') return temperatures.low;\n    if (mode === 'Auto') {\n        const nobodyHome = conditions.homeOccupancy === 0;\n        const workHours = !conditions.isWeekend && isBetween('7:15', '16:00');\n        if (nobodyHome || workHours) return temperatures.low;\n        if (isMorning) return temperatures.comfort + 1;\n        return temperatures.mid - 1;\n    }\n    return temperatures.mid - 1;\n}\n\nfunction calculateGabinetTemp() {\n    const mode = getState('input_select.ogrzewanie_gabinet');\n    const calendarActive = isState('calendar.santanachia_gmail_com', 'on');\n    const calendarStartTime = states['calendar.santanachia_gmail_com']?.attributes?.start_time;\n    \n    if (mode === 'Comfort') return temperatures.comfort;\n    if (mode === 'Auto') {\n        const guestsActive = conditions.goscie && isBetween('7:50', '19:30');\n        const workHours = conditions.homeOccupancy > 0 && !conditions.isWeekend && isBetween('7:50', '15:30');\n        const calendarMeeting = calendarActive && calendarStartTime && conditions.homeOccupancy > 0 && isBetween(calendarStartTime, '23:59');\n        if (guestsActive || workHours || calendarMeeting) return temperatures.comfort;\n        if (conditions.goscie && !isBetween('7:50', '19:30')) return temperatures.mid;\n    }\n    return temperatures.low;\n}\n\nfunction calculateLazienkaTemp() {\n    const eveningPeriod = conditions.homeOccupancy > 0 && isBetween('20:00', '22:00');\n    if (eveningPeriod) return 24;\n    \n    const activePeriod = conditions.homeOccupancy > 0 && (conditions.krystianChory || conditions.weronikaChora || isBetween(conditions.isWeekend ? '06:00' : '15:45', '20:00'));\n    if (activePeriod) return temperatures.comfort;\n    \n    const outsideHours = conditions.homeOccupancy === 0 || !isBetween('6:00', '22:00');\n    if (outsideHours) return temperatures.low;\n    \n    return temperatures.mid;\n}\n\n// ======== CALCULATE TARGET TEMPERATURE ========\nconst roomCalculators = {\n    'salon': calculateSalonTemp,\n    'krystiana': calculateKrystianaTemp,\n    'weroniki': calculateWeronikTemp,\n    'sypialnia': calculateSypialniaTemp,\n    'gabinet': calculateGabinetTemp,\n    'lazienka': calculateLazienkaTemp\n};\n\nconst calculator = roomCalculators[room];\nif (!calculator) {\n    node.error(`Unknown room: ${room}`);\n    return [null, null];\n}\n\nlet targetTemp = calculator();\n\n// In summer, rooms with AC use global cooling target\nconst hasAc = Object.keys(msg.room_config?.climate_entities || {}).some(entityId => entityId.includes('klima_'));\nif (currentSeason === 'summer' && hasAc) {\n    targetTemp = summerCoolingTarget;\n}\n\n// Validate temperature range from configuration\nif (targetTemp < minTargetTemp || targetTemp > maxTargetTemp || isNaN(targetTemp)) {\n    node.warn(`Invalid temperature ${targetTemp} for ${room}, using base mid ${baseMid}°C`);\n    targetTemp = baseMid;\n}\n\nmsg.target_temp = targetTemp;\nmsg.temperatures = temperatures;\nmsg.conditions = conditions;\n\n// Decide if service calls are needed\nconst varEntity = `var.target_temp_${room}`;\nconst currentVarTarget = parseFloat(states[varEntity]?.state);\nconst needsVarUpdate = !Number.isFinite(currentVarTarget) || Math.abs(currentVarTarget - targetTemp) > 0.1;\n\nlet needsClimateUpdate = false;\nfor (const entityId of Object.keys(msg.room_config?.climate_entities || {})) {\n    const currentClimateTarget = parseFloat(states[entityId]?.attributes?.temperature);\n    if (!Number.isFinite(currentClimateTarget) || Math.abs(currentClimateTarget - targetTemp) > 0.1) {\n        needsClimateUpdate = true;\n        break;\n    }\n}\n\nnode.status({\n    fill: (needsVarUpdate || needsClimateUpdate) ? 'blue' : 'green',\n    shape: 'dot',\n    text: `${room}: ${targetTemp}°C | var=${needsVarUpdate ? 'update' : 'ok'}, climate=${needsClimateUpdate ? 'update' : 'ok'}`\n});\n\nreturn [\n    needsVarUpdate ? msg : null,\n    needsClimateUpdate ? msg : null\n];",
         "outputs": 2,
@@ -223,17 +223,17 @@
         "y": 240,
         "wires": [
             [
-                "3116a89e8f22b879"
+                "c230395b7dec4204"
             ],
             [
-                "f08ddfaf6396f052"
+                "1ff7b1bbe376e36c"
             ]
         ]
     },
     {
-        "id": "3116a89e8f22b879",
+        "id": "c230395b7dec4204",
         "type": "api-call-service",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Update var.target_temp_*",
         "server": "efc45955.278178",
         "version": 7,
@@ -260,9 +260,9 @@
         ]
     },
     {
-        "id": "1563db8459736552",
+        "id": "e40e01d77e7ccf87",
         "type": "api-call-service",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Call HA Service (Temp)",
         "server": "efc45955.278178",
         "version": 7,
@@ -289,9 +289,9 @@
         ]
     },
     {
-        "id": "6dd1c5b9080c77a7",
+        "id": "cf4f4aa198ea464a",
         "type": "comment",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "═══════════════════ SECTION 2: HVAC MODE CONTROL ═══════════════════",
         "info": "This section manages HVAC modes (heat/cool/off) and quiet mode.\nRuns independently of temperature control.\n\nTriggers:\n- Outdoor temperature changes\n- Occupancy changes (zone.home)\n- Sick state changes\n- Auto HVAC toggle changes\n\nRequires:\n- auto_hvac_enabled = true for the room\n\nOutput:\n- Sets HVAC mode on climate entities\n- Controls quiet switches on AC units",
         "x": 360,
@@ -299,49 +299,29 @@
         "wires": []
     },
     {
-        "id": "1b936337b4938592",
+        "id": "748e66cdafaaa128",
         "type": "function",
-        "z": "03e998a30b924d36",
-        "name": "Update Sick State in Config",
-        "func": "const config = flow.get('hvac_config');\n\nif (!config || !config.rooms) {\n    node.error('HVAC config not loaded');\n    return null;\n}\n\nconst entityId = msg.topic;\nconst isOn = msg.payload === 'on';\n\n// Handle guests - trigger gabinet and salon\nif (entityId.includes('goscie')) {\n    node.status({fill: isOn ? 'blue' : 'grey', shape: 'dot', text: `Guests: ${isOn ? 'yes' : 'no'}`});\n    flow.set('hvac_config', config);\n    return [\n        {room: 'gabinet', section: 'mode'},\n        {room: 'salon', section: 'mode'}\n    ];\n}\n\n// Handle sick states\nconst isWeronika = entityId.includes('weronika_chora');\nconst isKrystian = entityId.includes('krystian_chory');\n\nlet roomKey, personName;\n\nif (isWeronika) {\n    roomKey = 'weroniki';\n    personName = 'weronika';\n} else if (isKrystian) {\n    roomKey = 'krystiana';\n    personName = 'krystian';\n} else {\n    return null;\n}\n\n// Update room sick state\nif (config.rooms[roomKey]) {\n    config.rooms[roomKey].isSick = isOn;\n}\n\n// Update salon sickPeople\nif (config.rooms.salon) {\n    if (!config.rooms.salon.sickPeople) {\n        config.rooms.salon.sickPeople = {};\n    }\n    config.rooms.salon.sickPeople[personName] = isOn;\n}\n\nflow.set('hvac_config', config);\n\nnode.status({fill: isOn ? 'red' : 'green', shape: 'dot', text: `${personName}: ${isOn ? 'sick' : 'healthy'}`});\n\n// Trigger affected rooms\nreturn [\n    {room: roomKey, section: 'mode'},\n    {room: 'salon', section: 'mode'}\n];",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Handle Boolean HVAC Changes",
+        "func": "const config = flow.get('hvac_config');\n\nif (!config || !config.rooms) {\n    node.error('HVAC config not loaded');\n    return null;\n}\n\nconst entityId = msg.topic || '';\nconst isOn = msg.payload === 'on';\n\n// Auto HVAC toggle per room (HA is source of truth; we only trigger room reevaluation)\nif (entityId.startsWith('input_boolean.auto_hvac_')) {\n    const roomKey = entityId.replace('input_boolean.auto_hvac_', '');\n\n    if (!config.rooms[roomKey]) {\n        node.status({ fill: 'yellow', shape: 'ring', text: `Unknown room: ${roomKey}` });\n        return null;\n    }\n\n    node.status({\n        fill: isOn ? 'green' : 'grey',\n        shape: 'dot',\n        text: `${roomKey}: Auto ${isOn ? 'ON' : 'OFF'}`\n    });\n\n    return {\n        room: roomKey,\n        section: 'mode',\n        trigger: 'auto_hvac_toggle',\n        topic: entityId\n    };\n}\n\n// Guests toggle -> affected rooms only\nif (entityId.includes('goscie')) {\n    node.status({ fill: isOn ? 'blue' : 'grey', shape: 'dot', text: `Guests: ${isOn ? 'yes' : 'no'}` });\n\n    return [\n        { room: 'gabinet', section: 'mode', trigger: 'guests_toggle', topic: entityId },\n        { room: 'salon', section: 'mode', trigger: 'guests_toggle', topic: entityId }\n    ];\n}\n\n// Sick toggles -> person room + salon\nconst isWeronika = entityId.includes('weronika_chora');\nconst isKrystian = entityId.includes('krystian_chory');\n\nlet roomKey, personName;\n\nif (isWeronika) {\n    roomKey = 'weroniki';\n    personName = 'weronika';\n} else if (isKrystian) {\n    roomKey = 'krystiana';\n    personName = 'krystian';\n} else {\n    node.status({ fill: 'yellow', shape: 'ring', text: `Unhandled: ${entityId}` });\n    return null;\n}\n\nnode.status({ fill: isOn ? 'red' : 'green', shape: 'dot', text: `${personName}: ${isOn ? 'sick' : 'healthy'}` });\n\nreturn [\n    { room: roomKey, section: 'mode', trigger: 'sick_toggle', topic: entityId },\n    { room: 'salon', section: 'mode', trigger: 'sick_toggle', topic: entityId }\n];",
         "outputs": 1,
         "timeout": "",
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 380,
-        "y": 560,
+        "x": 450,
+        "y": 600,
         "wires": [
             [
-                "0c9340894851e46d"
+                "e8cd65deaae11161"
             ]
         ]
     },
     {
-        "id": "a10aa2583d3a4491",
+        "id": "796553309f2b7b0e",
         "type": "function",
-        "z": "03e998a30b924d36",
-        "name": "Handle Auto HVAC Toggle",
-        "func": "const config = flow.get('hvac_config');\n\nif (!config || !config.rooms) {\n    node.error('HVAC config not loaded');\n    return null;\n}\n\nconst entityId = msg.topic;\nconst roomKey = entityId.replace('input_boolean.auto_hvac_', '');\nconst isEnabled = msg.payload === 'on';\n\nif (config.rooms[roomKey]) {\n    config.rooms[roomKey].auto_hvac_enabled = isEnabled;\n    flow.set('hvac_config', config);\n    \n    node.status({fill: isEnabled ? 'green' : 'grey', shape: 'dot', text: `${roomKey}: ${isEnabled ? 'ON' : 'OFF'}`});\n    \n    return {\n        room: roomKey,\n        section: 'mode'\n    };\n}\n\nreturn null;",
-        "outputs": 1,
-        "timeout": "",
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 390,
-        "y": 620,
-        "wires": [
-            [
-                "0c9340894851e46d"
-            ]
-        ]
-    },
-    {
-        "id": "cde68ee66844e64d",
-        "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Trigger All Rooms (Mode)",
         "func": "const config = flow.get('hvac_config');\n\nif (!config || !config.rooms) {\n    node.status({fill: 'yellow', shape: 'ring', text: 'Config not loaded'});\n    return null;\n}\n\nconst messages = [];\nfor (const roomKey of Object.keys(config.rooms)) {\n    messages.push({\n        room: roomKey,\n        section: 'mode'\n    });\n}\n\nnode.status({fill: 'blue', shape: 'dot', text: `${messages.length} rooms`});\nreturn [messages];",
         "outputs": 1,
@@ -350,18 +330,18 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 530,
+        "x": 430,
         "y": 420,
         "wires": [
             [
-                "0c9340894851e46d"
+                "e8cd65deaae11161"
             ]
         ]
     },
     {
-        "id": "0c9340894851e46d",
+        "id": "e8cd65deaae11161",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Get Room Config (Mode)",
         "func": "const config = flow.get('hvac_config');\nconst roomKey = msg.room;\n\nif (!config || !config.rooms || !config.rooms[roomKey]) {\n    node.error(`Room ${roomKey} not found in config`);\n    return null;\n}\n\n// Always refresh auto_hvac state from HA (source of truth)\nconst states = global.get('homeassistant.homeAssistant.states');\nconst autoHvacEntity = `input_boolean.auto_hvac_${roomKey}`;\nconst autoHvacEnabled = states[autoHvacEntity]?.state === 'on';\n\nmsg.room_config = config.rooms[roomKey];\nmsg.global_settings = config.global_settings;\nmsg.auto_hvac_enabled = autoHvacEnabled;\n\nnode.status({fill: autoHvacEnabled ? 'green' : 'grey', shape: 'dot', text: `${roomKey}: Auto ${autoHvacEnabled ? 'ON' : 'OFF'}`});\nreturn msg;",
         "outputs": 1,
@@ -370,18 +350,18 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 790,
+        "x": 830,
         "y": 420,
         "wires": [
             [
-                "60ef03b44a190b28"
+                "a48fca87617c53e7"
             ]
         ]
     },
     {
-        "id": "60ef03b44a190b28",
+        "id": "a48fca87617c53e7",
         "type": "switch",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Auto HVAC Enabled?",
         "property": "auto_hvac_enabled",
         "propertyType": "msg",
@@ -393,18 +373,18 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1040,
+        "x": 1080,
         "y": 420,
         "wires": [
             [
-                "6bd1f293759b035e"
+                "8f2bedc2dd826989"
             ]
         ]
     },
     {
-        "id": "79c7e89f9adb9c6f",
+        "id": "8a8554018b89ea91",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Set Radiator HVAC Mode",
         "func": "const state = msg.state;\nconst season = msg.season;\nconst room = msg.room;\nconst states = global.get('homeassistant.homeAssistant.states');\n\nconst commands = [];\nconst radiators = Object.entries(state.climate_entities)\n    .filter(([entityId, _]) => entityId.includes('grzejnik_'));\n\nif (radiators.length === 0) {\n    node.status({fill: 'grey', shape: 'ring', text: `${room}: no radiators`});\n    return null;\n}\n\nconst forcedMode = msg.radiator_target_mode;\nconst targetMode = (forcedMode === 'heat' || forcedMode === 'off')\n    ? forcedMode\n    : ((season === 'winter') ? 'heat' : 'off');\n\nfor (const [entityId, entityConfig] of radiators) {\n    const currentMode = states[entityId]?.state;\n\n    if (!entityConfig.supports_off && targetMode === 'off') {\n        node.status({fill: 'grey', shape: 'dot', text: `${room}: radiator no off support`});\n        continue;\n    }\n\n    if (currentMode !== targetMode) {\n        commands.push({\n            payload: {\n                action: 'climate.set_hvac_mode',\n                data: {\n                    entity_id: entityId,\n                    hvac_mode: targetMode\n                }\n            }\n        });\n    }\n}\n\nif (commands.length === 0) {\n    node.status({fill: 'green', shape: 'dot', text: `${room}: radiators OK (${targetMode})`});\n    return null;\n}\n\nnode.status({fill: targetMode === 'heat' ? 'red' : 'grey', shape: 'dot', text: `${room}: ${commands.length} radiator cmd (${targetMode})`});\nreturn [commands];",
         "outputs": 1,
@@ -417,14 +397,14 @@
         "y": 540,
         "wires": [
             [
-                "40908548edc54884"
+                "7a32f8f72f4cd550"
             ]
         ]
     },
     {
-        "id": "b99c3e08f61e7b3a",
+        "id": "dc20d31258f7dcde",
         "type": "api-call-service",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Call HA Service (Mode)",
         "server": "efc45955.278178",
         "version": 7,
@@ -451,29 +431,9 @@
         ]
     },
     {
-        "id": "e7c0b35105263213",
-        "type": "function",
-        "z": "03e998a30b924d36",
-        "name": "Filter: Target Temp Changed",
-        "func": "// Only pass through if target temperature attribute changed\nconst oldTemp = msg.data?.old_state?.attributes?.temperature;\nconst newTemp = msg.data?.new_state?.attributes?.temperature;\n\n// Skip if temperatures are the same or undefined\nif (oldTemp === undefined || newTemp === undefined) {\n    return null;\n}\n\nif (Math.abs(oldTemp - newTemp) < 0.1) {\n    return null;\n}\n\nnode.status({fill: 'blue', shape: 'dot', text: `${msg.topic}: ${oldTemp}→${newTemp}°C`});\nreturn msg;",
-        "outputs": 1,
-        "timeout": "",
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 380,
-        "y": 500,
-        "wires": [
-            [
-                "cde68ee66844e64d"
-            ]
-        ]
-    },
-    {
-        "id": "55db2f4308b5405d",
+        "id": "bebb779d42ead28f",
         "type": "server-state-changed",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Temperature Triggers",
         "server": "efc45955.278178",
         "version": 6,
@@ -483,7 +443,7 @@
             "entity": [],
             "substring": [],
             "regex": [
-                "input_select.ogrzewanie_.*|calendar.krystianbielecki16_gmail_com|calendar.santanachia_gmail_com|calendar.swieta_w_polsce"
+                "input_select.ogrzewanie_.*"
             ]
         },
         "outputInitially": false,
@@ -514,76 +474,19 @@
                 "valueType": "triggerId"
             }
         ],
-        "x": 220,
+        "x": 160,
         "y": 220,
         "wires": [
             [
-                "8078ba982ac292dc"
+                "29d4ab6a3572cb9d"
             ]
         ]
     },
     {
-        "id": "a81b41bf082c76f9",
+        "id": "f06a44bae6fcd806",
         "type": "server-state-changed",
-        "z": "03e998a30b924d36",
-        "name": "Mode Triggers",
-        "server": "efc45955.278178",
-        "version": 6,
-        "outputs": 1,
-        "exposeAsEntityConfig": "",
-        "entities": {
-            "entity": [
-                "zone.home",
-                "input_select.pora_roku",
-                "schedule.weronika_at_school",
-                "schedule.krystian_at_school"
-            ],
-            "substring": [],
-            "regex": [
-                "sensor.avg_temp_.*"
-            ]
-        },
-        "outputInitially": false,
-        "stateType": "str",
-        "ifState": "",
-        "ifStateType": "str",
-        "ifStateOperator": "is",
-        "outputOnlyOnStateChange": true,
-        "for": "0",
-        "forType": "num",
-        "forUnits": "minutes",
-        "ignorePrevStateNull": false,
-        "ignorePrevStateUnknown": false,
-        "ignorePrevStateUnavailable": false,
-        "ignoreCurrentStateUnknown": true,
-        "ignoreCurrentStateUnavailable": true,
-        "outputProperties": [
-            {
-                "property": "payload",
-                "propertyType": "msg",
-                "value": "string",
-                "valueType": "entityState"
-            },
-            {
-                "property": "topic",
-                "propertyType": "msg",
-                "value": "",
-                "valueType": "triggerId"
-            }
-        ],
-        "x": 90,
-        "y": 440,
-        "wires": [
-            [
-                "cde68ee66844e64d"
-            ]
-        ]
-    },
-    {
-        "id": "6f68a27da19b903a",
-        "type": "server-state-changed",
-        "z": "03e998a30b924d36",
-        "name": "Sick State Changes",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Boolean HVAC State Changes",
         "server": "efc45955.278178",
         "version": 6,
         "outputs": 1,
@@ -594,56 +497,6 @@
                 "input_boolean.krystian_chory",
                 "input_boolean.goscie"
             ],
-            "substring": [],
-            "regex": []
-        },
-        "outputInitially": false,
-        "stateType": "str",
-        "ifState": "",
-        "ifStateType": "str",
-        "ifStateOperator": "is",
-        "outputOnlyOnStateChange": true,
-        "for": "0",
-        "forType": "num",
-        "forUnits": "minutes",
-        "ignorePrevStateNull": false,
-        "ignorePrevStateUnknown": false,
-        "ignorePrevStateUnavailable": false,
-        "ignoreCurrentStateUnknown": true,
-        "ignoreCurrentStateUnavailable": true,
-        "outputProperties": [
-            {
-                "property": "payload",
-                "propertyType": "msg",
-                "value": "string",
-                "valueType": "entityState"
-            },
-            {
-                "property": "topic",
-                "propertyType": "msg",
-                "value": "",
-                "valueType": "triggerId"
-            }
-        ],
-        "x": 110,
-        "y": 560,
-        "wires": [
-            [
-                "1b936337b4938592"
-            ]
-        ]
-    },
-    {
-        "id": "3cc34e34573700b3",
-        "type": "server-state-changed",
-        "z": "03e998a30b924d36",
-        "name": "Auto HVAC State Changes",
-        "server": "efc45955.278178",
-        "version": 6,
-        "outputs": 1,
-        "exposeAsEntityConfig": "",
-        "entities": {
-            "entity": [],
             "substring": [],
             "regex": [
                 "input_boolean.auto_hvac_.*"
@@ -677,76 +530,18 @@
                 "valueType": "triggerId"
             }
         ],
-        "x": 130,
-        "y": 620,
+        "x": 160,
+        "y": 600,
         "wires": [
             [
-                "a10aa2583d3a4491"
+                "748e66cdafaaa128"
             ]
         ]
     },
     {
-        "id": "53015f2a07eb0413",
-        "type": "server-state-changed",
-        "z": "03e998a30b924d36",
-        "name": "Climate Attribute Changes",
-        "server": "efc45955.278178",
-        "version": 6,
-        "outputs": 1,
-        "exposeAsEntityConfig": "",
-        "entities": {
-            "entity": [],
-            "substring": [],
-            "regex": [
-                "climate.klima_.*|climate.grzejnik_.*"
-            ]
-        },
-        "outputInitially": false,
-        "stateType": "str",
-        "ifState": "",
-        "ifStateType": "str",
-        "ifStateOperator": "is",
-        "outputOnlyOnStateChange": true,
-        "for": "0",
-        "forType": "num",
-        "forUnits": "minutes",
-        "ignorePrevStateNull": false,
-        "ignorePrevStateUnknown": false,
-        "ignorePrevStateUnavailable": false,
-        "ignoreCurrentStateUnknown": true,
-        "ignoreCurrentStateUnavailable": true,
-        "outputProperties": [
-            {
-                "property": "payload",
-                "propertyType": "msg",
-                "value": "string",
-                "valueType": "entityState"
-            },
-            {
-                "property": "data",
-                "propertyType": "msg",
-                "value": "",
-                "valueType": "eventData"
-            },
-            {
-                "property": "topic",
-                "propertyType": "msg",
-                "value": "",
-                "valueType": "triggerId"
-            }
-        ],
-        "x": 130,
-        "y": 500,
-        "wires": [
-            [
-                "e7c0b35105263213"
-            ]
-        ]
-    },
-    {
-        "id": "e063b5d838e59681",
+        "id": "480b6941d9bd8413",
         "type": "switch",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "AC Decision Ready?",
         "property": "ac_room_rules_needed",
         "propertyType": "msg",
@@ -765,17 +560,17 @@
         "y": 400,
         "wires": [
             [
-                "3e8b145fc426b259"
+                "c4cf5567d539a58d"
             ],
             [
-                "f00661c9a7350d77"
+                "edfa5d7fe480c92a"
             ]
         ]
     },
     {
-        "id": "f00661c9a7350d77",
+        "id": "edfa5d7fe480c92a",
         "type": "switch",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "AC Room Route (Summer)",
         "property": "room",
         "propertyType": "msg",
@@ -813,26 +608,26 @@
         "y": 420,
         "wires": [
             [
-                "cd556032ab8ceb05"
+                "dd2361173ef737ef"
             ],
             [
-                "494c145aa3277e49"
+                "0de886f5f51729bf"
             ],
             [
-                "23af335e1cc0b1c9"
+                "f1ef3755fac79805"
             ],
             [
-                "369e66e40b614572"
+                "21fe8a2955efd068"
             ],
             [
-                "364169aa6c23d968"
+                "9d97a693a8985f00"
             ]
         ]
     },
     {
-        "id": "494c145aa3277e49",
+        "id": "0de886f5f51729bf",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "AC Rules - sypialnia",
         "func": "const now = new Date();\nconst day = now.getDay(); // 0=Sun..6=Sat\nconst currentMinutes = now.getHours() * 60 + now.getMinutes();\nconst isWeekend = day === 0 || day === 6;\nconst isWeekday = !isWeekend;\n\nconst weekdayMorning = isWeekday && currentMinutes >= (6 * 60) && currentMinutes <= (7 * 60 + 30);\nconst weekendMorning = isWeekend && currentMinutes >= (7 * 60 + 30) && currentMinutes <= (8 * 60 + 30);\nconst eveningDaily = currentMinutes >= (19 * 60) && currentMinutes <= (22 * 60);\n\nconst allowed = weekdayMorning || weekendMorning || eveningDaily;\nmsg.action = allowed ? 'cool' : 'off';\n\nnode.status({\n    fill: allowed ? 'cyan' : 'grey',\n    shape: allowed ? 'dot' : 'ring',\n    text: `sypialnia: ${allowed ? 'window -> cool' : 'window blocked -> off'}`\n});\n\nreturn msg;",
         "outputs": 1,
@@ -845,14 +640,14 @@
         "y": 360,
         "wires": [
             [
-                "c9282b91c5275b5d"
+                "793a1243e40935c4"
             ]
         ]
     },
     {
-        "id": "23af335e1cc0b1c9",
+        "id": "f1ef3755fac79805",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "AC Rules - Krystiana",
         "func": "const states = global.get('homeassistant.homeAssistant.states') || {};\nconst now = new Date();\nconst day = now.getDay();\nconst isWeekend = day === 0 || day === 6;\n\nconst sick = states['input_boolean.krystian_chory']?.state === 'on';\nconst inSchool = states['schedule.krystian_at_school']?.state === 'on';\n\nconst allowed = sick || isWeekend || !inSchool;\nmsg.action = allowed ? 'cool' : 'off';\n\nnode.status({\n    fill: allowed ? 'cyan' : 'grey',\n    shape: allowed ? 'dot' : 'ring',\n    text: `krystiana: ${allowed ? 'rule -> cool' : 'in school -> off'}`\n});\n\nreturn msg;",
         "outputs": 1,
@@ -865,14 +660,14 @@
         "y": 420,
         "wires": [
             [
-                "c9282b91c5275b5d"
+                "793a1243e40935c4"
             ]
         ]
     },
     {
-        "id": "369e66e40b614572",
+        "id": "21fe8a2955efd068",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "AC Rules - Weroniki",
         "func": "const states = global.get('homeassistant.homeAssistant.states') || {};\nconst now = new Date();\nconst day = now.getDay();\nconst isWeekend = day === 0 || day === 6;\n\nconst sick = states['input_boolean.weronika_chora']?.state === 'on';\nconst inSchool = states['schedule.weronika_at_school']?.state === 'on';\n\nconst allowed = sick || isWeekend || !inSchool;\nmsg.action = allowed ? 'cool' : 'off';\n\nnode.status({\n    fill: allowed ? 'cyan' : 'grey',\n    shape: allowed ? 'dot' : 'ring',\n    text: `weroniki: ${allowed ? 'rule -> cool' : 'in school -> off'}`\n});\n\nreturn msg;",
         "outputs": 1,
@@ -885,14 +680,14 @@
         "y": 480,
         "wires": [
             [
-                "c9282b91c5275b5d"
+                "793a1243e40935c4"
             ]
         ]
     },
     {
-        "id": "364169aa6c23d968",
+        "id": "9d97a693a8985f00",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "AC Rules - salon",
         "func": "const states = global.get('homeassistant.homeAssistant.states') || {};\nconst now = new Date();\nconst currentMinutes = now.getHours() * 60 + now.getMinutes();\n\nconst krystianSick = states['input_boolean.krystian_chory']?.state === 'on';\nconst weronikaSick = states['input_boolean.weronika_chora']?.state === 'on';\nconst krystianInSchool = states['schedule.krystian_at_school']?.state === 'on';\nconst weronikaInSchool = states['schedule.weronika_at_school']?.state === 'on';\n\nconst childrenSick = krystianSick || weronikaSick;\nconst anyChildNotInSchool = !krystianInSchool || !weronikaInSchool;\n\nconst allowed = (childrenSick || anyChildNotInSchool)\n    ? (currentMinutes >= (8 * 60) && currentMinutes <= (22 * 60))\n    : (currentMinutes >= (16 * 60) && currentMinutes <= (22 * 60));\n\nmsg.action = allowed ? 'cool' : 'off';\n\nnode.status({\n    fill: allowed ? 'cyan' : 'grey',\n    shape: allowed ? 'dot' : 'ring',\n    text: `salon: ${allowed ? 'rule -> cool' : 'window blocked -> off'}`\n});\n\nreturn msg;",
         "outputs": 1,
@@ -905,14 +700,14 @@
         "y": 540,
         "wires": [
             [
-                "c9282b91c5275b5d"
+                "793a1243e40935c4"
             ]
         ]
     },
     {
-        "id": "d96fddfa477289cd",
+        "id": "dde103eb2fee39bf",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Calculate Season",
         "func": "const state = msg.state;\nconst globalSettings = msg.global_settings;\nconst states = global.get('homeassistant.homeAssistant.states');\n\n// Check manual season override\nconst manualSeason = states['input_select.pora_roku']?.state;\n\n// Determine season based on CALENDAR DATE, not temperature\nconst now = new Date();\nconst month = now.getMonth() + 1; // 1-12\nconst day = now.getDate(); // 1-31\nconst dayOfYear = (month - 1) * 31 + day; // Approximate day of year\n\n// Spring/Summer: March 1 (60) to August 31 (243)\n// Fall/Winter: September 1 (244) to February 28 (59)\nconst springStart = 60;  // March 1\nconst springEnd = 243;   // August 31\n\nlet calendarSeason;\nif (dayOfYear >= springStart && dayOfYear <= springEnd) {\n    calendarSeason = 'spring_summer'; // Lower heating threshold (10°C)\n    msg.heating_threshold = 10; // Only turn on heating below 10°C\n} else {\n    calendarSeason = 'fall_winter'; // Higher heating threshold (15°C)\n    msg.heating_threshold = 15; // Turn on heating below 15°C\n}\n\n// Determine operational mode: manual override or auto based on outdoor temp\nif (manualSeason === 'Lato') {\n    msg.season = 'summer';\n} else if (manualSeason === 'Zima') {\n    msg.season = 'winter';\n} else {\n    // Auto: determine based on OUTDOOR TEMPERATURE (for AC/radiators)\n    if (state.outdoor_temp < 15) {\n        msg.season = 'winter';\n    } else if (state.outdoor_temp > 22) {\n        msg.season = 'summer';\n    } else {\n        msg.season = 'transition';\n    }\n}\n\nconst overrideLabel = (manualSeason && manualSeason !== 'Auto') ? ` [manual: ${manualSeason}]` : '';\nnode.status({fill: msg.season === 'winter' ? 'blue' : msg.season === 'summer' ? 'yellow' : 'grey', shape: 'dot', text: `${msg.room}: ${calendarSeason}${overrideLabel}`});\nreturn [msg, msg];",
         "outputs": 2,
@@ -921,21 +716,21 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1490,
+        "x": 1530,
         "y": 420,
         "wires": [
             [
-                "53ebc0f385e91cd5"
+                "72af48dd6103f19e"
             ],
             [
-                "243da14af5d5eeee"
+                "c2a363cc231d6fbd"
             ]
         ]
     },
     {
-        "id": "c9282b91c5275b5d",
+        "id": "793a1243e40935c4",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Apply AC Delay Thresholds",
         "func": "const stateNameByRoom = {\n    salon: 'acCoolRequestSalon',\n    krystiana: 'acCoolRequestKrystiana',\n    weroniki: 'acCoolRequestWeroniki',\n    sypialnia: 'acCoolRequestSypialnia',\n    gabinet: 'acCoolRequestGabinet'\n};\n\nconst room = msg.room;\nconst stateName = stateNameByRoom[room];\nconst actionBeforeDelay = msg.action;\nconst requestActive = msg.season === 'summer' && actionBeforeDelay === 'cool';\n\nconst persistMsg = {\n    room,\n    payload: !!requestActive\n};\n\nmsg.cool_request_active = !!requestActive;\n\nif (!stateName) {\n    node.status({ fill: 'yellow', shape: 'ring', text: `${room}: no delay state config` });\n    return [null, msg];\n}\n\nconst shared = global.get('state') || {};\nconst roomState = shared[stateName];\n\nif (!requestActive) {\n    msg.ac_delay_required_minutes = 0;\n    msg.ac_delay_elapsed_minutes = 0;\n    msg.ac_delay_remaining_minutes = 0;\n    msg.ac_delay_hold = false;\n    node.status({ fill: 'grey', shape: 'ring', text: `${room}: no cool request -> pass` });\n    return [persistMsg, msg];\n}\n\nconst acState = msg.state || {};\nconst currentTemp = Number(acState.current_temp);\nconst targetTemp = Number(acState.target_temp);\nconst deficit = Number.isFinite(currentTemp) && Number.isFinite(targetTemp)\n    ? (currentTemp - targetTemp)\n    : 0;\n\nconst thresholdsRaw = Array.isArray(msg.global_settings?.ac_delay_thresholds)\n    ? msg.global_settings.ac_delay_thresholds\n    : [];\n\nconst thresholds = thresholdsRaw\n    .map(t => ({\n        deficit: Number(t?.deficit),\n        delay: Number(t?.delay_minutes)\n    }))\n    .filter(t => Number.isFinite(t.deficit) && Number.isFinite(t.delay))\n    .sort((a, b) => b.deficit - a.deficit);\n\nlet requiredDelay = 0;\nif (thresholds.length > 0) {\n    const matched = thresholds.find(t => deficit >= t.deficit);\n    requiredDelay = matched ? matched.delay : thresholds[thresholds.length - 1].delay;\n}\n\nconst hasActiveState = roomState && roomState.value === true && Number.isFinite(roomState.timestamp);\nconst elapsedMinutes = hasActiveState\n    ? Math.max(0, (Date.now() - roomState.timestamp) / 60000)\n    : 0;\n\nlet allowCool = requiredDelay <= 0;\nif (!allowCool && hasActiveState && elapsedMinutes >= requiredDelay) {\n    allowCool = true;\n}\n\nmsg.ac_delay_hold = !allowCool;\n\nmsg.ac_delay_required_minutes = requiredDelay;\nmsg.ac_delay_elapsed_minutes = elapsedMinutes;\nmsg.ac_delay_remaining_minutes = Math.max(0, requiredDelay - elapsedMinutes);\n\nnode.status({\n    fill: allowCool ? 'cyan' : 'grey',\n    shape: allowCool ? 'dot' : 'ring',\n    text: `${room}: delay ${allowCool ? 'ready' : 'hold'} (${msg.ac_delay_elapsed_minutes.toFixed(1)}/${requiredDelay}m)`\n});\n\nreturn [persistMsg, msg];",
         "outputs": 2,
@@ -948,17 +743,17 @@
         "y": 420,
         "wires": [
             [
-                "0a96e66fe2b9873e"
+                "3eb6718b8822d2c1"
             ],
             [
-                "13721cb81f0536ad"
+                "9dfda46aa8b2546e"
             ]
         ]
     },
     {
-        "id": "0a96e66fe2b9873e",
+        "id": "3eb6718b8822d2c1",
         "type": "switch",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Persist AC Request State (by room)",
         "property": "room",
         "propertyType": "msg",
@@ -996,26 +791,26 @@
         "y": 360,
         "wires": [
             [
-                "d3e093118cdabfc3"
+                "9b478efc397ddf27"
             ],
             [
-                "1f1dc9dfe19383d3"
+                "cb0bb1e244ce42df"
             ],
             [
-                "f578869fa939a54a"
+                "4915dc9cbdd0b0ef"
             ],
             [
-                "a12d300fa51f0996"
+                "25c9d1ebaf641528"
             ],
             [
-                "13a008ea043e0be3"
+                "02c0c7e21b724b0b"
             ]
         ]
     },
     {
-        "id": "d3e093118cdabfc3",
+        "id": "9b478efc397ddf27",
         "type": "set-shared-state",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "state": "548128b3e6ae9564",
         "name": "acCoolRequestGabinet",
         "triggerOnInit": false,
@@ -1027,9 +822,9 @@
         "wires": []
     },
     {
-        "id": "1f1dc9dfe19383d3",
+        "id": "cb0bb1e244ce42df",
         "type": "set-shared-state",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "state": "1a05c36f27547ef1",
         "name": "acCoolRequestSypialnia",
         "triggerOnInit": false,
@@ -1041,9 +836,9 @@
         "wires": []
     },
     {
-        "id": "f578869fa939a54a",
+        "id": "4915dc9cbdd0b0ef",
         "type": "set-shared-state",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "state": "b802279f2e2ecc45",
         "name": "acCoolRequestKrystiana",
         "triggerOnInit": false,
@@ -1055,9 +850,9 @@
         "wires": []
     },
     {
-        "id": "a12d300fa51f0996",
+        "id": "25c9d1ebaf641528",
         "type": "set-shared-state",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "state": "e8203c501dd7947a",
         "name": "acCoolRequestWeroniki",
         "triggerOnInit": false,
@@ -1069,9 +864,9 @@
         "wires": []
     },
     {
-        "id": "13a008ea043e0be3",
+        "id": "02c0c7e21b724b0b",
         "type": "set-shared-state",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "state": "3d10937ce97e7d9b",
         "name": "acCoolRequestSalon",
         "triggerOnInit": false,
@@ -1083,9 +878,9 @@
         "wires": []
     },
     {
-        "id": "2b30ca6ff7a2efb5",
+        "id": "92340c48b16e6f89",
         "type": "inject",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Every 1 min (AC delay re-check)",
         "props": [
             {
@@ -1100,33 +895,33 @@
         "payload": "",
         "payloadType": "date",
         "x": 180,
+        "y": 660,
+        "wires": [
+            [
+                "7be86a3a5e4f2f09"
+            ]
+        ]
+    },
+    {
+        "id": "2dc99cf2502f0c40",
+        "type": "link in",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Mode Trigger Bus",
+        "links": [
+            "5c243fc5ea8b3416"
+        ],
+        "x": 245,
         "y": 380,
         "wires": [
             [
-                "cde68ee66844e64d"
+                "796553309f2b7b0e"
             ]
         ]
     },
     {
-        "id": "0880ce9f4cc675d6",
-        "type": "link in",
-        "z": "03e998a30b924d36",
-        "name": "Mode Trigger Bus",
-        "links": [
-            "dd19604da6fed6e8"
-        ],
-        "x": 325,
-        "y": 460,
-        "wires": [
-            [
-                "cde68ee66844e64d"
-            ]
-        ]
-    },
-    {
-        "id": "cd556032ab8ceb05",
+        "id": "dd2361173ef737ef",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "AC Rules - gabinet",
         "func": "const now = new Date();\nconst day = now.getDay(); // 0=Sun..6=Sat\nconst currentMinutes = now.getHours() * 60 + now.getMinutes();\nconst isWeekday = day >= 1 && day <= 5;\n\nconst inTimeWindow = isWeekday && currentMinutes >= (7 * 60 + 45) && currentMinutes <= (15 * 60 + 30);\n\nmsg.action = inTimeWindow ? 'cool' : 'off';\n\nnode.status({\n    fill: inTimeWindow ? 'cyan' : 'grey',\n    shape: inTimeWindow ? 'dot' : 'ring',\n    text: `gabinet: ${inTimeWindow ? 'window -> cool' : 'window blocked -> off'}`\n});\n\nreturn msg;",
         "outputs": 1,
@@ -1139,14 +934,14 @@
         "y": 300,
         "wires": [
             [
-                "c9282b91c5275b5d"
+                "793a1243e40935c4"
             ]
         ]
     },
     {
-        "id": "f08ddfaf6396f052",
+        "id": "1ff7b1bbe376e36c",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Set Climate Temperatures",
         "func": "const roomConfig = msg.room_config;\nconst targetTemp = msg.target_temp;\nconst room = msg.room;\nconst states = global.get('homeassistant.homeAssistant.states');\n\nconst commands = [];\nlet skippedUnavailable = 0;\n\n// Set target temperature on all climate entities (only if entity is available and value differs)\nfor (const entityId of Object.keys(roomConfig.climate_entities)) {\n    const climateState = states[entityId];\n    const entityMode = climateState?.state;\n\n    if (!climateState || entityMode === 'unavailable' || entityMode === 'unknown') {\n        skippedUnavailable += 1;\n        continue;\n    }\n\n    const currentTargetTemp = parseFloat(climateState?.attributes?.temperature);\n\n    // Only set temperature if it differs from current target (0.1 tolerance)\n    if (isNaN(currentTargetTemp) || Math.abs(currentTargetTemp - targetTemp) > 0.1) {\n        commands.push({\n            payload: {\n                action: 'climate.set_temperature',\n                data: {\n                    entity_id: entityId,\n                    temperature: targetTemp\n                }\n            }\n        });\n    }\n}\n\nif (commands.length === 0) {\n    const suffix = skippedUnavailable > 0 ? `, skipped ${skippedUnavailable}` : '';\n    node.status({fill: 'green', shape: 'dot', text: `${room}: ${targetTemp}°C (OK${suffix})`});\n    return null;\n}\n\nconst suffix = skippedUnavailable > 0 ? `, skipped ${skippedUnavailable}` : '';\nnode.status({fill: 'blue', shape: 'dot', text: `${room}: ${targetTemp}°C (${commands.length} updates${suffix})`});\nreturn [commands];",
         "outputs": 1,
@@ -1159,14 +954,14 @@
         "y": 260,
         "wires": [
             [
-                "1563db8459736552"
+                "e40e01d77e7ccf87"
             ]
         ]
     },
     {
-        "id": "40908548edc54884",
+        "id": "7a32f8f72f4cd550",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Filter Mode Commands (final)",
         "func": "const DIAG = msg.global_settings?.diag_logging === true;\nconst payload = msg.payload || {};\nconst action = payload.action;\nconst entityId = payload?.data?.entity_id;\nconst states = global.get('homeassistant.homeAssistant.states') || {};\n\n// DIAG: log every mode command before sending\nconst isAcEntity = typeof entityId === 'string' && entityId.includes('klima_');\nif (DIAG && isAcEntity) {\n    const curState = states[entityId]?.state;\n    const hvacMode = payload?.data?.hvac_mode || '(not hvac cmd)';\n    node.warn(`[DIAG FILTER] entity=${entityId} curState=${curState} action=${action} hvacMode=${hvacMode}`);\n}\n\nif (!action || !entityId) {\n    node.status({ fill: 'yellow', shape: 'ring', text: 'skip invalid mode cmd' });\n    return null;\n}\n\nconst entityIds = Array.isArray(entityId) ? entityId : [entityId];\nconst unavailable = entityIds.filter(id => {\n    const st = states[id]?.state;\n    return st === undefined || st === 'unavailable' || st === 'unknown';\n});\n\nif (unavailable.length > 0) {\n    node.status({\n        fill: 'yellow',\n        shape: 'ring',\n        text: `skip unavailable ${unavailable.length}/${entityIds.length}`\n    });\n    return null;\n}\n\nnode.status({ fill: 'green', shape: 'dot', text: 'mode cmd pass' });\nreturn msg;",
         "outputs": 1,
@@ -1179,73 +974,73 @@
         "y": 520,
         "wires": [
             [
-                "b99c3e08f61e7b3a"
+                "dc20d31258f7dcde"
             ]
         ]
     },
     {
-        "id": "dd19604da6fed6e8",
+        "id": "5c243fc5ea8b3416",
         "type": "link out",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "link out 2",
         "mode": "link",
         "links": [
-            "1d16d65a48596271",
-            "0880ce9f4cc675d6"
+            "76e2b6a917abb382",
+            "2dc99cf2502f0c40"
         ],
         "x": 1075,
         "y": 100,
         "wires": []
     },
     {
-        "id": "1d16d65a48596271",
+        "id": "76e2b6a917abb382",
         "type": "link in",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "link in 3",
         "links": [
-            "dd19604da6fed6e8"
+            "5c243fc5ea8b3416"
         ],
-        "x": 95,
+        "x": 35,
         "y": 240,
         "wires": [
             [
-                "8078ba982ac292dc"
+                "491328a37aa02a34"
             ]
         ]
     },
     {
-        "id": "243da14af5d5eeee",
+        "id": "c2a363cc231d6fbd",
         "type": "link out",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "link out 1",
         "mode": "link",
         "links": [
-            "6b08cb27d67dba46"
+            "f455c6bc319cc80c"
         ],
-        "x": 1675,
-        "y": 440,
+        "x": 1705,
+        "y": 460,
         "wires": []
     },
     {
-        "id": "6b08cb27d67dba46",
+        "id": "f455c6bc319cc80c",
         "type": "link in",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "link in 1",
         "links": [
-            "243da14af5d5eeee"
+            "c2a363cc231d6fbd"
         ],
         "x": 3065,
         "y": 540,
         "wires": [
             [
-                "79c7e89f9adb9c6f"
+                "8a8554018b89ea91"
             ]
         ]
     },
     {
-        "id": "13721cb81f0536ad",
+        "id": "9dfda46aa8b2546e",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Set AC HVAC Mode and Quiet",
         "func": "const DIAG = msg.global_settings?.diag_logging === true;\nconst state = msg.state;\nconst action = msg.action;\nconst quietMode = msg.quiet_mode;\nconst room = msg.room;\nconst states = global.get('homeassistant.homeAssistant.states');\nconst delayHold = msg.ac_delay_hold === true;\n\n// IMPORTANT: state.current_temp must come from avg room sensor in Get Current State\n\n// DIAG: log entry state\nif (DIAG) {\n    const acEntityId = Object.keys(state?.climate_entities || {}).find(id => id.includes('klima_'));\n    const currentAcMode = acEntityId ? states[acEntityId]?.state : 'n/a';\n    node.warn(`[DIAG SET_AC] room=${room} action=${action} delayHold=${delayHold} currentTemp=${state?.current_temp} currentTempSource=${state?.current_temp_source || 'n/a'} targetTemp=${state?.target_temp} currentAcMode=${currentAcMode}`);\n}\n\nconst expectedTempSource = `sensor.avg_temp_${room}`;\nconst actualTempSource = state?.current_temp_source;\nif (actualTempSource && actualTempSource !== expectedTempSource) {\n    node.warn(`[${room}] Unexpected current_temp_source=${actualTempSource}, expected ${expectedTempSource} - skipping AC command`);\n    return null;\n}\n\nif (!state || !state.climate_entities) {\n    node.warn(`[${room || 'unknown'}] Missing msg.state.climate_entities - skipping AC command`);\n    node.status({ fill: 'yellow', shape: 'ring', text: `${room || 'unknown'}: missing climate_entities` });\n    return null;\n}\n\nconst currentTemp = Number(state.current_temp);\nconst targetTemp = Number(state.target_temp);\nconst avgAboveTarget = Number.isFinite(currentTemp) && Number.isFinite(targetTemp) && currentTemp > targetTemp;\n\nlet effectiveAction = action;\n\n// If room avg temperature is still above target, do not send OFF command\nif (action === 'off' && avgAboveTarget) {\n    node.status({ fill: 'grey', shape: 'ring', text: `${room}: avg ${currentTemp.toFixed(1)}>${targetTemp}°C skip off` });\n    return null;\n}\n\nif (delayHold && effectiveAction === 'cool') {\n    node.status({ fill: 'grey', shape: 'ring', text: `${room}: AC hold (delay)` });\n    return null;\n}\n\nconst commands = [];\nconst acUnits = Object.entries(state.climate_entities)\n    .filter(([entityId, _]) => entityId.includes('klima_'));\n\nif (acUnits.length === 0) {\n    node.status({ fill: 'grey', shape: 'ring', text: `${room}: no AC units` });\n    return null;\n}\n\nconst queueIfChanged = (currentValue, targetValue, payloadFactory) => {\n    if (currentValue === targetValue) {\n        return false;\n    }\n\n    commands.push({\n        payload: payloadFactory(targetValue)\n    });\n    return true;\n};\n\nfor (const [entityId, entityConfig] of acUnits) {\n    const acState = states[entityId];\n    const currentMode = acState?.state;\n\n    // Determine target hvac mode (heat/cool/off)\n    let targetMode = 'off';\n    if (effectiveAction === 'heat') targetMode = 'heat';\n    else if (effectiveAction === 'cool') targetMode = 'cool';\n\n    // Change hvac mode only when current mode differs from target\n    queueIfChanged(currentMode, targetMode, () => ({\n        action: 'climate.set_hvac_mode',\n        data: {\n            entity_id: entityId,\n            hvac_mode: targetMode\n        }\n    }));\n\n    // --- QUIET MODE CONTROL (INDEPENDENT from ON/OFF) ---\n    // Quiet mode is controlled independently, but ONLY when AC is actively running\n    const quietSwitchEntityId = `switch.${entityId.split('.')[1]}_quiet`;\n    const quietSwitchState = states[quietSwitchEntityId]?.state;\n\n    // Check if quiet switch entity exists\n    if (quietSwitchState !== undefined) {\n        // Only change quiet mode when AC is heating or cooling (not when it's off)\n        if (effectiveAction === 'heat' || effectiveAction === 'cool') {\n            // Quiet mode decision is independent and based only on quietMode flag\n            const shouldBeOn = quietMode;\n            const currentStateIsOn = quietSwitchState === 'on';\n\n            // Only send command if switch state needs to change\n            queueIfChanged(currentStateIsOn, shouldBeOn, (targetQuietState) => ({\n                action: `switch.${targetQuietState ? 'turn_on' : 'turn_off'}`,\n                data: {\n                    entity_id: quietSwitchEntityId\n                }\n            }));\n        }\n        // If AC is off, do not touch quiet switch - leave it in its current state\n    } else {\n        // Log warning if quiet mode switch entity is missing\n        node.warn(`[${room}] Quiet mode switch not found: ${quietSwitchEntityId}`);\n    }\n}\n\nif (commands.length === 0) {\n    node.status({ fill: 'green', shape: 'dot', text: `${room}: AC OK` });\n    return null;\n}\n\nnode.status({ fill: 'blue', shape: 'dot', text: `${room}: ${commands.length} AC cmd` });\nreturn [commands];\n",
         "outputs": 1,
@@ -1258,14 +1053,14 @@
         "y": 480,
         "wires": [
             [
-                "40908548edc54884"
+                "7a32f8f72f4cd550"
             ]
         ]
     },
     {
-        "id": "6bd1f293759b035e",
+        "id": "8f2bedc2dd826989",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Get Current State",
         "func": "const roomConfig = msg.room_config;\nconst globalSettings = msg.global_settings;\nconst states = global.get('homeassistant.homeAssistant.states');\nconst readConfigNumber = (key, fallback) => {\n    const value = parseFloat(globalSettings?.[key]);\n    return Number.isFinite(value) ? value : fallback;\n};\n\n// Get current room temperature exclusively from avg room sensor (no fallback)\nconst roomAvgSensor = `sensor.avg_temp_${msg.room}`;\nconst currentTemp = parseFloat(states[roomAvgSensor]?.state);\nconst currentTempSource = roomAvgSensor;\nif (!Number.isFinite(currentTemp)) {\n    node.warn(`[${msg.room}] ${roomAvgSensor} unavailable, current_temp will be null`);\n}\n\n// Get target temperature from var entity (set by Temperature section)\nconst varEntity = `var.target_temp_${msg.room}`;\nlet targetTemp = parseFloat(states[varEntity]?.state);\n\n// Fallback from configuration if var is not available\nif (isNaN(targetTemp)) {\n    targetTemp = readConfigNumber('base_temp_mid', 20);\n    node.warn(`[${msg.room}] var.target_temp not available, using base mid ${targetTemp}°C`);\n}\n\n// Get outdoor temperature\nlet outdoorTemp = parseFloat(states[globalSettings.outdoor_temp_sensor]?.state);\nif (isNaN(outdoorTemp)) {\n    outdoorTemp = readConfigNumber('fallback_outdoor_temp', 10);\n    node.warn(`[${msg.room}] Outdoor temp not available from ${globalSettings.outdoor_temp_sensor}, using fallback ${outdoorTemp}°C`);\n}\n\n// Get home occupancy\nconst homeOccupancy = parseInt(states[globalSettings.home_zone]?.state) || 0;\n\n// Get sick states\nconst sickStates = {\n    weronika: states['input_boolean.weronika_chora']?.state === 'on',\n    krystian: states['input_boolean.krystian_chory']?.state === 'on'\n};\n\nmsg.state = {\n    current_temp: currentTemp,\n    current_temp_source: currentTempSource,\n    target_temp: targetTemp,\n    outdoor_temp: outdoorTemp,\n    home_occupancy: homeOccupancy,\n    sick_states: sickStates,\n    climate_entities: roomConfig.climate_entities\n};\n\nnode.status({fill: 'blue', shape: 'dot', text: `${msg.room}: avg ${currentTemp?.toFixed(1) || '?'}°C / ${targetTemp}°C`});\nreturn msg;",
         "outputs": 1,
@@ -1274,20 +1069,20 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1270,
+        "x": 1310,
         "y": 420,
         "wires": [
             [
-                "d96fddfa477289cd"
+                "dde103eb2fee39bf"
             ]
         ]
     },
     {
-        "id": "53ebc0f385e91cd5",
+        "id": "72af48dd6103f19e",
         "type": "function",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "Calculate AC Action",
-        "func": "const state = msg.state;\nconst season = msg.season;\nconst room = msg.room;\nconst roomConfig = msg.room_config || {};\nconst globalSettings = msg.global_settings || {};\n\n// Default action\nmsg.action = 'off';\nmsg.quiet_mode = false;\nmsg.ac_room_rules_needed = false;\n\nconst coolingLatchKey = `ac_cooling_active_${room}`;\n\nconst expectedTempSource = `sensor.avg_temp_${room}`;\nconst actualTempSource = state.current_temp_source;\nif (actualTempSource && actualTempSource !== expectedTempSource) {\n    msg.action = 'off';\n    msg.ac_room_rules_needed = false;\n    flow.set(coolingLatchKey, false);\n    node.warn(`[${room}] Unexpected current_temp_source=${actualTempSource}, expected ${expectedTempSource} -> forcing off`);\n    return msg;\n}\n\n// Transition season: force AC off\nif (season === 'transition') {\n    flow.set(coolingLatchKey, false);\n    node.status({ fill: 'grey', shape: 'dot', text: `${room}: transition -> off` });\n    return msg;\n}\n\n// Sick override used by winter heating logic\nconst isPersonsRoom = ['weroniki', 'krystiana'].includes(room);\nconst isSalon = room === 'salon';\nlet shouldOverride = false;\n\nif (isPersonsRoom) {\n    shouldOverride = roomConfig.isSick === true;\n} else if (isSalon) {\n    const sickPeople = roomConfig.sickPeople || {};\n    shouldOverride = Object.values(sickPeople).some(v => v === true);\n}\n\n// Quiet mode based on absolute target difference\nconst canCalcDiff = Number.isFinite(state.current_temp) && Number.isFinite(state.target_temp);\nconst tempDiff = canCalcDiff ? Math.abs(state.current_temp - state.target_temp) : Number.POSITIVE_INFINITY;\nmsg.quiet_mode = tempDiff <= (globalSettings.quiet_mode_hysteresis ?? 1);\n\n// WINTER HEATING\nif (season === 'winter') {\n    flow.set(coolingLatchKey, false);\n    const needsHeat = Number.isFinite(state.current_temp) && Number.isFinite(state.target_temp) && state.current_temp < state.target_temp;\n    const someoneHome = (state.home_occupancy || 0) > 0;\n\n    if (needsHeat && (someoneHome || shouldOverride)) {\n        msg.action = 'heat';\n        node.status({ fill: 'red', shape: 'dot', text: `${room}: heat ${msg.quiet_mode ? '(quiet)' : '(fast)'}` });\n    } else {\n        node.status({ fill: 'blue', shape: 'ring', text: `${room}: heat not needed` });\n    }\n\n    return msg;\n}\n\n// SUMMER GLOBAL CHECKS\nif (season === 'summer') {\n    const someoneHome = (state.home_occupancy || 0) > 0;\n    if (!someoneHome) {\n        flow.set(coolingLatchKey, false);\n        msg.action = 'off';\n        msg.quiet_mode = false;\n        node.status({ fill: 'grey', shape: 'dot', text: `${room}: nobody home -> AC off` });\n        return msg;\n    }\n\n    const currentTemp = Number(state.current_temp);\n    const targetTemp = Number(state.target_temp);\n    const hasValidTemps = Number.isFinite(currentTemp) && Number.isFinite(targetTemp);\n\n    if (!hasValidTemps) {\n        flow.set(coolingLatchKey, false);\n        msg.action = 'off';\n        node.status({ fill: 'yellow', shape: 'ring', text: `${room}: invalid temp input -> off` });\n        return msg;\n    }\n\n    const onDelta = Number.isFinite(Number(globalSettings.ac_cool_on_delta))\n        ? Number(globalSettings.ac_cool_on_delta)\n        : 0.3;\n    const offDelta = Number.isFinite(Number(globalSettings.ac_cool_off_delta))\n        ? Number(globalSettings.ac_cool_off_delta)\n        : 0.2;\n\n    const wasCooling = flow.get(coolingLatchKey) === true;\n    const shouldKeepCooling = currentTemp > (targetTemp - offDelta);\n    const shouldStartCooling = currentTemp >= (targetTemp + onDelta);\n    const shouldCool = wasCooling ? shouldKeepCooling : shouldStartCooling;\n\n    flow.set(coolingLatchKey, shouldCool);\n\n    if (!shouldCool) {\n        msg.action = 'off';\n        node.status({ fill: 'grey', shape: 'ring', text: `${room}: temp in hysteresis band -> off` });\n        return msg;\n    }\n\n    msg.ac_room_rules_needed = true;\n    node.status({ fill: 'yellow', shape: 'dot', text: `${room}: global checks ok (hysteresis)` });\n    return msg;\n}\n\nreturn msg;",
+        "func": "const state = msg.state;\nconst season = msg.season;\nconst room = msg.room;\nconst globalSettings = msg.global_settings || {};\n\n// Default action\nmsg.action = 'off';\nmsg.quiet_mode = false;\nmsg.ac_room_rules_needed = false;\n\nconst coolingLatchKey = `ac_cooling_active_${room}`;\n\nconst expectedTempSource = `sensor.avg_temp_${room}`;\nconst actualTempSource = state.current_temp_source;\nif (actualTempSource && actualTempSource !== expectedTempSource) {\n    msg.action = 'off';\n    msg.ac_room_rules_needed = false;\n    flow.set(coolingLatchKey, false);\n    node.warn(`[${room}] Unexpected current_temp_source=${actualTempSource}, expected ${expectedTempSource} -> forcing off`);\n    return msg;\n}\n\n// Transition season: force AC off\nif (season === 'transition') {\n    flow.set(coolingLatchKey, false);\n    node.status({ fill: 'grey', shape: 'dot', text: `${room}: transition -> off` });\n    return msg;\n}\n\n// Sick override used by winter heating logic (source of truth: HA-derived state.sick_states)\nconst isPersonsRoom = ['weroniki', 'krystiana'].includes(room);\nconst isSalon = room === 'salon';\nconst sickStates = state.sick_states || {};\nlet shouldOverride = false;\n\nif (isPersonsRoom) {\n    if (room === 'weroniki') shouldOverride = sickStates.weronika === true;\n    if (room === 'krystiana') shouldOverride = sickStates.krystian === true;\n} else if (isSalon) {\n    shouldOverride = sickStates.weronika === true || sickStates.krystian === true;\n}\n\n// Quiet mode based on absolute target difference\nconst canCalcDiff = Number.isFinite(state.current_temp) && Number.isFinite(state.target_temp);\nconst tempDiff = canCalcDiff ? Math.abs(state.current_temp - state.target_temp) : Number.POSITIVE_INFINITY;\nmsg.quiet_mode = tempDiff <= (globalSettings.quiet_mode_hysteresis ?? 1);\n\n// WINTER HEATING\nif (season === 'winter') {\n    flow.set(coolingLatchKey, false);\n    const needsHeat = Number.isFinite(state.current_temp) && Number.isFinite(state.target_temp) && state.current_temp < state.target_temp;\n    const someoneHome = (state.home_occupancy || 0) > 0;\n\n    if (needsHeat && (someoneHome || shouldOverride)) {\n        msg.action = 'heat';\n        node.status({ fill: 'red', shape: 'dot', text: `${room}: heat ${msg.quiet_mode ? '(quiet)' : '(fast)'}` });\n    } else {\n        node.status({ fill: 'blue', shape: 'ring', text: `${room}: heat not needed` });\n    }\n\n    return msg;\n}\n\n// SUMMER GLOBAL CHECKS\nif (season === 'summer') {\n    const someoneHome = (state.home_occupancy || 0) > 0;\n    if (!someoneHome) {\n        flow.set(coolingLatchKey, false);\n        msg.action = 'off';\n        msg.quiet_mode = false;\n        node.status({ fill: 'grey', shape: 'dot', text: `${room}: nobody home -> AC off` });\n        return msg;\n    }\n\n    const currentTemp = Number(state.current_temp);\n    const targetTemp = Number(state.target_temp);\n    const hasValidTemps = Number.isFinite(currentTemp) && Number.isFinite(targetTemp);\n\n    if (!hasValidTemps) {\n        flow.set(coolingLatchKey, false);\n        msg.action = 'off';\n        node.status({ fill: 'yellow', shape: 'ring', text: `${room}: invalid temp input -> off` });\n        return msg;\n    }\n\n    const onDelta = Number.isFinite(Number(globalSettings.ac_cool_on_delta))\n        ? Number(globalSettings.ac_cool_on_delta)\n        : 0.3;\n    const offDelta = Number.isFinite(Number(globalSettings.ac_cool_off_delta))\n        ? Number(globalSettings.ac_cool_off_delta)\n        : 0.2;\n\n    const wasCooling = flow.get(coolingLatchKey) === true;\n    const shouldKeepCooling = currentTemp > (targetTemp - offDelta);\n    const shouldStartCooling = currentTemp >= (targetTemp + onDelta);\n    const shouldCool = wasCooling ? shouldKeepCooling : shouldStartCooling;\n\n    flow.set(coolingLatchKey, shouldCool);\n\n    if (!shouldCool) {\n        msg.action = 'off';\n        node.status({ fill: 'grey', shape: 'ring', text: `${room}: temp in hysteresis band -> off` });\n        return msg;\n    }\n\n    msg.ac_room_rules_needed = true;\n    node.status({ fill: 'yellow', shape: 'dot', text: `${room}: global checks ok (hysteresis)` });\n    return msg;\n}\n\nreturn msg;",
         "outputs": 1,
         "timeout": "",
         "noerr": 0,
@@ -1298,36 +1093,284 @@
         "y": 400,
         "wires": [
             [
-                "e063b5d838e59681"
+                "480b6941d9bd8413"
             ]
         ]
     },
     {
-        "id": "3e8b145fc426b259",
+        "id": "c4cf5567d539a58d",
         "type": "link out",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "link out 3",
         "mode": "link",
         "links": [
-            "8c7fa7e9330c880d"
+            "08636a1ce7085eb8"
         ],
         "x": 2155,
         "y": 360,
         "wires": []
     },
     {
-        "id": "8c7fa7e9330c880d",
+        "id": "08636a1ce7085eb8",
         "type": "link in",
-        "z": "03e998a30b924d36",
+        "z": "7fee6dc4ca6c5bc1",
         "name": "link in 4",
         "links": [
-            "3e8b145fc426b259"
+            "c4cf5567d539a58d"
         ],
         "x": 2635,
         "y": 260,
         "wires": [
             [
-                "c9282b91c5275b5d"
+                "793a1243e40935c4"
+            ]
+        ]
+    },
+    {
+        "id": "597fa9fe8a592229",
+        "type": "server-state-changed",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Climate Attribute Changes",
+        "server": "efc45955.278178",
+        "version": 6,
+        "outputs": 1,
+        "exposeAsEntityConfig": "",
+        "entities": {
+            "entity": [],
+            "substring": [],
+            "regex": [
+                "climate.klima_.*",
+                "climate.grzejnik_.*"
+            ]
+        },
+        "outputInitially": false,
+        "stateType": "str",
+        "ifState": "",
+        "ifStateType": "str",
+        "ifStateOperator": "is",
+        "outputOnlyOnStateChange": true,
+        "for": "0",
+        "forType": "num",
+        "forUnits": "minutes",
+        "ignorePrevStateNull": false,
+        "ignorePrevStateUnknown": false,
+        "ignorePrevStateUnavailable": false,
+        "ignoreCurrentStateUnknown": true,
+        "ignoreCurrentStateUnavailable": true,
+        "outputProperties": [
+            {
+                "property": "payload",
+                "propertyType": "msg",
+                "value": "string",
+                "valueType": "entityState"
+            },
+            {
+                "property": "data",
+                "propertyType": "msg",
+                "value": "",
+                "valueType": "eventData"
+            },
+            {
+                "property": "topic",
+                "propertyType": "msg",
+                "value": "",
+                "valueType": "triggerId"
+            }
+        ],
+        "x": 150,
+        "y": 540,
+        "wires": [
+            [
+                "c86deaedf2d5f92a"
+            ]
+        ]
+    },
+    {
+        "id": "c86deaedf2d5f92a",
+        "type": "function",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Filter: Target Temp Changed",
+        "func": "// Only pass through if target temperature attribute changed\nconst oldTemp = msg.data?.old_state?.attributes?.temperature;\nconst newTemp = msg.data?.new_state?.attributes?.temperature;\n\n// Skip if temperatures are the same or undefined\nif (oldTemp === undefined || newTemp === undefined) {\n    return null;\n}\n\nif (Math.abs(oldTemp - newTemp) < 0.1) {\n    return null;\n}\n\nconst config = flow.get('hvac_config');\nif (!config || !config.rooms) {\n    node.status({fill: 'yellow', shape: 'ring', text: 'Config not loaded'});\n    return null;\n}\n\nconst entityId = msg.topic || msg.data?.entity_id;\nlet roomKey = null;\n\n// Resolve room from configured climate entities (source of truth)\nfor (const [key, roomConfig] of Object.entries(config.rooms)) {\n    if (roomConfig?.climate_entities && roomConfig.climate_entities[entityId]) {\n        roomKey = key;\n        break;\n    }\n}\n\n// Fallback: best-effort parse from entity_id, e.g. climate.klima_salon\nif (!roomKey && typeof entityId === 'string') {\n    const match = entityId.match(/^climate\\.(?:klima|grzejnik)_([^_]+)/);\n    if (match && config.rooms[match[1]]) {\n        roomKey = match[1];\n    }\n}\n\nif (!roomKey) {\n    node.status({fill: 'yellow', shape: 'ring', text: `No room for ${entityId}`});\n    return null;\n}\n\nnode.status({fill: 'blue', shape: 'dot', text: `${roomKey}: ${oldTemp}→${newTemp}°C`});\nreturn {\n    room: roomKey,\n    section: 'mode',\n    trigger: 'climate_attribute_change',\n    topic: entityId\n};",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 540,
+        "wires": [
+            [
+                "e8cd65deaae11161"
+            ]
+        ]
+    },
+    {
+        "id": "70782b05ca866ddf",
+        "type": "server-state-changed",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Mode Triggers (Global)",
+        "server": "efc45955.278178",
+        "version": 6,
+        "outputs": 1,
+        "exposeAsEntityConfig": "",
+        "entities": {
+            "entity": [
+                "zone.home",
+                "input_select.pora_roku"
+            ],
+            "substring": [],
+            "regex": []
+        },
+        "outputInitially": false,
+        "stateType": "str",
+        "ifState": "",
+        "ifStateType": "str",
+        "ifStateOperator": "is",
+        "outputOnlyOnStateChange": true,
+        "for": "0",
+        "forType": "num",
+        "forUnits": "minutes",
+        "ignorePrevStateNull": false,
+        "ignorePrevStateUnknown": false,
+        "ignorePrevStateUnavailable": false,
+        "ignoreCurrentStateUnknown": true,
+        "ignoreCurrentStateUnavailable": true,
+        "outputProperties": [
+            {
+                "property": "payload",
+                "propertyType": "msg",
+                "value": "string",
+                "valueType": "entityState"
+            },
+            {
+                "property": "topic",
+                "propertyType": "msg",
+                "value": "",
+                "valueType": "triggerId"
+            }
+        ],
+        "x": 160,
+        "y": 420,
+        "wires": [
+            [
+                "796553309f2b7b0e",
+                "491328a37aa02a34"
+            ]
+        ]
+    },
+    {
+        "id": "71934ad22b803024",
+        "type": "server-state-changed",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Mode Triggers (Targeted)",
+        "server": "efc45955.278178",
+        "version": 6,
+        "outputs": 1,
+        "exposeAsEntityConfig": "",
+        "entities": {
+            "entity": [
+                "schedule.weronika_at_school",
+                "schedule.krystian_at_school"
+            ],
+            "substring": [],
+            "regex": [
+                "sensor.avg_temp_.*"
+            ]
+        },
+        "outputInitially": false,
+        "stateType": "str",
+        "ifState": "",
+        "ifStateType": "str",
+        "ifStateOperator": "is",
+        "outputOnlyOnStateChange": true,
+        "for": "0",
+        "forType": "num",
+        "forUnits": "minutes",
+        "ignorePrevStateNull": false,
+        "ignorePrevStateUnknown": false,
+        "ignorePrevStateUnavailable": false,
+        "ignoreCurrentStateUnknown": true,
+        "ignoreCurrentStateUnavailable": true,
+        "outputProperties": [
+            {
+                "property": "payload",
+                "propertyType": "msg",
+                "value": "string",
+                "valueType": "entityState"
+            },
+            {
+                "property": "topic",
+                "propertyType": "msg",
+                "value": "",
+                "valueType": "triggerId"
+            }
+        ],
+        "x": 150,
+        "y": 480,
+        "wires": [
+            [
+                "b60c14f5ec8cef87"
+            ]
+        ]
+    },
+    {
+        "id": "b60c14f5ec8cef87",
+        "type": "function",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Route Mode Trigger Scope",
+        "func": "const topic = msg.topic || '';\nconst config = flow.get('hvac_config');\n\nif (!config || !config.rooms) {\n    node.status({ fill: 'yellow', shape: 'ring', text: 'Config not loaded' });\n    return null;\n}\n\nconst rooms = Object.keys(config.rooms);\n\nif (topic === 'schedule.krystian_at_school') {\n    node.status({ fill: 'blue', shape: 'dot', text: 'schedule -> krystiana,salon' });\n    return [\n        { room: 'krystiana', section: 'mode', trigger: 'schedule.krystian_at_school', topic },\n        { room: 'salon', section: 'mode', trigger: 'schedule.krystian_at_school', topic }\n    ];\n}\n\nif (topic === 'schedule.weronika_at_school') {\n    node.status({ fill: 'blue', shape: 'dot', text: 'schedule -> weroniki,salon' });\n    return [\n        { room: 'weroniki', section: 'mode', trigger: 'schedule.weronika_at_school', topic },\n        { room: 'salon', section: 'mode', trigger: 'schedule.weronika_at_school', topic }\n    ];\n}\n\nconst avgMatch = topic.match(/^sensor\\.avg_temp_(.+)$/);\nif (avgMatch) {\n    const roomKey = avgMatch[1];\n\n    if (config.rooms[roomKey]) {\n        node.status({ fill: 'blue', shape: 'dot', text: `avg_temp -> ${roomKey}` });\n        return { room: roomKey, section: 'mode', trigger: 'avg_temp_room', topic };\n    }\n\n    node.status({ fill: 'blue', shape: 'dot', text: `avg_temp non-room -> ${rooms.length} rooms` });\n    return rooms.map(room => ({\n        room,\n        section: 'mode',\n        trigger: 'avg_temp_non_room',\n        topic\n    }));\n}\n\nnode.status({ fill: 'yellow', shape: 'ring', text: `Unhandled: ${topic}` });\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 480,
+        "wires": [
+            [
+                "e8cd65deaae11161"
+            ]
+        ]
+    },
+    {
+        "id": "7be86a3a5e4f2f09",
+        "type": "function",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Route Active AC Delay Rooms",
+        "func": "const config = flow.get('hvac_config');\nconst shared = global.get('state') || {};\n\nif (!config || !config.rooms) {\n    node.status({ fill: 'yellow', shape: 'ring', text: 'Config not loaded' });\n    return null;\n}\n\nconst stateNameByRoom = {\n    salon: 'acCoolRequestSalon',\n    krystiana: 'acCoolRequestKrystiana',\n    weroniki: 'acCoolRequestWeroniki',\n    sypialnia: 'acCoolRequestSypialnia',\n    gabinet: 'acCoolRequestGabinet'\n};\n\nconst messages = Object.keys(config.rooms)\n    .filter(room => {\n        const stateName = stateNameByRoom[room];\n        if (!stateName) return false;\n        return shared[stateName]?.value === true;\n    })\n    .map(room => ({\n        room,\n        section: 'mode',\n        trigger: 'ac_delay_recheck'\n    }));\n\nif (messages.length === 0) {\n    node.status({ fill: 'grey', shape: 'ring', text: 'No active AC delay requests' });\n    return null;\n}\n\nnode.status({ fill: 'blue', shape: 'dot', text: `${messages.length} active delay rooms` });\nreturn [messages];",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 660,
+        "wires": [
+            [
+                "e8cd65deaae11161"
+            ]
+        ]
+    },
+    {
+        "id": "29d4ab6a3572cb9d",
+        "type": "function",
+        "z": "7fee6dc4ca6c5bc1",
+        "name": "Route Temperature Trigger Scope",
+        "func": "const topic = msg.topic || '';\nconst config = flow.get('hvac_config');\n\nif (!config || !config.rooms) {\n    node.status({ fill: 'yellow', shape: 'ring', text: 'Config not loaded' });\n    return null;\n}\n\nconst normalizeRoomKey = (key) => {\n    if (key === 'krystian') return 'krystiana';\n    if (key === 'weronika') return 'weroniki';\n    return key;\n};\n\nconst inputSelectMatch = topic.match(/^input_select\\.ogrzewanie_(.+)$/);\nif (inputSelectMatch) {\n    const rawRoom = inputSelectMatch[1];\n    const room = normalizeRoomKey(rawRoom);\n\n    if (!config.rooms[room]) {\n        node.status({ fill: 'yellow', shape: 'ring', text: `Unknown room: ${rawRoom}` });\n        return null;\n    }\n\n    node.status({ fill: 'blue', shape: 'dot', text: `${topic} -> ${room}` });\n    return {\n        room,\n        section: 'temperature',\n        trigger: topic,\n        topic\n    };\n}\n\nif (topic === 'calendar.krystianbielecki16_gmail_com') {\n    node.status({ fill: 'blue', shape: 'dot', text: `${topic} -> krystiana` });\n    return { room: 'krystiana', section: 'temperature', trigger: topic, topic };\n}\n\nif (topic === 'calendar.santanachia_gmail_com') {\n    node.status({ fill: 'blue', shape: 'dot', text: `${topic} -> gabinet` });\n    return { room: 'gabinet', section: 'temperature', trigger: topic, topic };\n}\n\nif (topic === 'calendar.swieta_w_polsce') {\n    const rooms = Object.keys(config.rooms);\n    node.status({ fill: 'blue', shape: 'dot', text: `${topic} -> ${rooms.length} rooms` });\n    return rooms.map(room => ({\n        room,\n        section: 'temperature',\n        trigger: topic,\n        topic\n    }));\n}\n\nnode.status({ fill: 'yellow', shape: 'ring', text: `Unhandled: ${topic}` });\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 220,
+        "wires": [
+            [
+                "9088194687dd40f0"
             ]
         ]
     },
@@ -1431,7 +1474,7 @@
         "saveInterval": "0"
     },
     {
-        "id": "021911d376e37cac",
+        "id": "8c02472f733b8a6a",
         "type": "global-config",
         "env": [],
         "modules": {
