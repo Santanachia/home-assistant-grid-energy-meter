@@ -106,62 +106,200 @@
       - light.salon_r
   mode: single
 - id: '1721715583748'
-  alias: Włącznik Salon - Salon
+  alias: Włącznik Salon
   description: ''
-  use_blueprint:
-    path: dbrand666/link_multiple_devices.yaml
-    input:
-      linked_entities:
-      - light.salon_l
-      - light.salon_r
-      - switch.wlacznik_salon_salon
-- id: '1721715848510'
-  alias: Włącznik Salon - Taras
-  description: ''
-  use_blueprint:
-    path: dbrand666/link_multiple_devices.yaml
-    input:
-      linked_entities:
-      - switch.wlacznik_salon_taras
-      - light.taras_l
-      - light.taras_r
-- id: '1721716227776'
-  alias: Włącznik Krystiana - LED
-  description: ''
-  use_blueprint:
-    path: dbrand666/link_multiple_devices.yaml
-    input:
-      linked_entities:
-      - light.led_krystiana
-      - switch.wlacznik_krystiana_led
+  triggers:
+  - trigger: state
+    entity_id: switch.wlacznik_salon_salon
+    id: salon_switch
+  - trigger: state
+    entity_id: light.lampy_salon_2
+    id: salon_light
+  - trigger: state
+    entity_id: switch.wlacznik_salon_taras
+    id: taras_switch
+  - trigger: state
+    entity_id: light.tarasowe
+    id: taras_light
+  - trigger: state
+    entity_id: light.h70b3
+    id: ogrod_light_h70b3
+    enabled: false
+  - trigger: state
+    entity_id: light.h70d1
+    id: ogrod_light_h70d1
+    enabled: false
+  - trigger: state
+    entity_id: light.smart_socket_1
+    id: ogrod_socket
+    enabled: false
+  - trigger: state
+    entity_id: switch.wlacznik_salon_ogror
+    id: ogrod_switch
+  conditions:
+  - condition: template
+    value_template: "{{\n  trigger.to_state.state != trigger.from_state.state\n  and
+      trigger.to_state.state in ['on', 'off']\n  and (\n    trigger.to_state.context.parent_id
+      is none\n    or (\n      trigger.to_state.context.id != this.context.id\n      and
+      trigger.to_state.context.parent_id != this.context.id\n    )\n  )\n}}"
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - salon_switch
+        - salon_light
+      sequence:
+      - action: homeassistant.turn_{{ trigger.to_state.state }}
+        target:
+          entity_id: '{{ salon_entities | reject(''eq'', trigger.entity_id) | list
+            }}'
+      alias: Salon
+    - conditions:
+      - condition: trigger
+        id:
+        - taras_switch
+        - taras_light
+      sequence:
+      - action: homeassistant.turn_{{ trigger.to_state.state }}
+        target:
+          entity_id: '{{ taras_entities | reject(''eq'', trigger.entity_id) | list
+            }}'
+      alias: Taras
+    - conditions:
+      - condition: trigger
+        id:
+        - ogrod_light_h70b3
+        - ogrod_light_h70d1
+        - ogrod_socket
+        - ogrod_switch
+      sequence:
+      - action: homeassistant.turn_{{ trigger.to_state.state }}
+        target:
+          entity_id: '{{ ogrod_entities | reject(''eq'', trigger.entity_id) | list
+            }}'
+      alias: Ogród
+  variables:
+    salon_entities:
+    - switch.wlacznik_salon_salon
+    - light.lampy_salon_2
+    taras_entities:
+    - switch.wlacznik_salon_taras
+    - light.tarasowe
+    ogrod_entities:
+    - light.h70b3
+    - light.h70d1
+    - light.smart_socket_1
+    - switch.wlacznik_salon_ogror
 - id: '1721716275283'
-  alias: Włącznik Krystiana - Lampka
+  alias: Włącznik Krystiana
   description: ''
-  use_blueprint:
-    path: dbrand666/link_multiple_devices.yaml
-    input:
-      linked_entities:
-      - light.lampka_krystiana
-      - switch.wlacznik_krystiana_lampka
+  triggers:
+  - trigger: state
+    entity_id: light.lampka_krystiana
+    id: krystian_lampka_light
+  - trigger: state
+    entity_id: switch.wlacznik_krystiana_lampka
+    id: krystian_lampka_switch
+  - trigger: state
+    entity_id: switch.wlacznik_krystiana_gorne
+    id: krystian_gorne_switch
+  - trigger: state
+    entity_id: light.gorne_krystiana
+    id: krystian_gorne_light
+    enabled: false
+  conditions:
+  - condition: template
+    value_template: "{{\n  trigger.to_state.state != trigger.from_state.state\n  and
+      trigger.to_state.state in ['on', 'off']\n  and (\n    trigger.to_state.context.parent_id
+      is none\n    or (\n      trigger.to_state.context.id != this.context.id\n      and
+      trigger.to_state.context.parent_id != this.context.id\n    )\n  )\n}}"
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - krystian_lampka_light
+        - krystian_lampka_switch
+      sequence:
+      - action: homeassistant.turn_{{ trigger.to_state.state }}
+        target:
+          entity_id: '{{ krystian_lampka_entities | reject(''eq'', trigger.entity_id)
+            | list }}'
+      alias: Lampka
+    - conditions:
+      - condition: trigger
+        id:
+        - krystian_gorne_switch
+        - krystian_gorne_light
+      sequence:
+      - action: homeassistant.turn_{{ trigger.to_state.state }}
+        target:
+          entity_id: '{{ krystian_gorne_entities | reject(''eq'', trigger.entity_id)
+            | list }}'
+      alias: Górne
+  variables:
+    krystian_lampka_entities:
+    - light.lampka_krystiana
+    - switch.wlacznik_krystiana_lampka
+    krystian_gorne_entities:
+    - switch.wlacznik_krystiana_gorne
+    - light.gorne_krystiana
 - id: '1721716314745'
-  alias: Włącznik Weroniki - LED
+  alias: Włącznik Weroniki
   description: ''
-  use_blueprint:
-    path: dbrand666/link_multiple_devices.yaml
-    input:
-      linked_entities:
-      - light.led_weroniki
-      - switch.wlacznik_weroniki_led
-- id: '1721716344401'
-  alias: Włącznik Weroniki - Lampka
-  description: ''
-  use_blueprint:
-    path: dbrand666/link_multiple_devices.yaml
-    input:
-      linked_entities:
-      - light.lampka_weroniki
-      - switch.wlacznik_weroniki_lampka
-      - switch.klima_weroniki_panel_light
+  triggers:
+  - trigger: state
+    entity_id: light.led_weroniki
+    id: weronika_led_light
+  - trigger: state
+    entity_id: switch.wlacznik_weroniki_led
+    id: weronika_led_switch
+  - trigger: state
+    entity_id: light.lampka_weroniki
+    id: weronika_lampka_light
+  - trigger: state
+    entity_id: switch.wlacznik_weroniki_lampka
+    id: weronika_lampka_switch
+  conditions:
+  - condition: template
+    value_template: "{{\n  trigger.to_state.state != trigger.from_state.state\n  and
+      trigger.to_state.state in ['on', 'off']\n  and (\n    trigger.to_state.context.parent_id
+      is none\n    or (\n      trigger.to_state.context.id != this.context.id\n      and
+      trigger.to_state.context.parent_id != this.context.id\n    )\n  )\n}}"
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - weronika_led_light
+        - weronika_led_switch
+      sequence:
+      - action: homeassistant.turn_{{ trigger.to_state.state }}
+        target:
+          entity_id: '{{ weronika_led_entities | reject(''eq'', trigger.entity_id)
+            | list }}'
+      alias: LED
+    - conditions:
+      - condition: trigger
+        id:
+        - weronika_lampka_light
+        - weronika_lampka_switch
+        - weronika_panel_light
+      sequence:
+      - action: homeassistant.turn_{{ trigger.to_state.state }}
+        target:
+          entity_id: '{{ weronika_lampka_entities | reject(''eq'', trigger.entity_id)
+            | list }}'
+      alias: Lampka
+  variables:
+    weronika_led_entities:
+    - light.led_weroniki
+    - switch.wlacznik_weroniki_led
+    weronika_lampka_entities:
+    - light.lampka_weroniki
+    - switch.wlacznik_weroniki_lampka
+    - switch.klima_weroniki_panel_light
 - id: '1725015416194'
   alias: Pool Turn Off
   description: ''
@@ -247,74 +385,80 @@
       entity_id: light.lampka_marcina
   mode: single
 - id: '1755681398821'
-  alias: Lampka Karoliny - button
+  alias: Lampka Karoliny
   description: ''
   triggers:
   - device_id: 41e0c8817e53e405519f2cbcca9d3d37
     domain: zha
     type: remote_button_short_press
     subtype: button
+    id: button_press
     trigger: device
-  conditions: []
-  actions:
-  - action: light.toggle
-    metadata: {}
-    data: {}
-    target:
-      entity_id: light.lampka_karoliny
-  mode: single
-- id: '1755685263988'
-  alias: Lampka Karoliny - dimmer
-  description: ''
-  triggers:
   - event_type: zha_event
     event_data:
       device_id: 41e0c8817e53e405519f2cbcca9d3d37
       command: step
+    id: dimmer_step
     trigger: event
   conditions: []
   actions:
-  - alias: 'kręcimy w:'
-    if:
-    - condition: template
-      value_template: '{{ trigger.event.data.params.step_mode == 0 }}'
-      alias: prawo
-    then:
-    - alias: czy świeci?
-      if:
-      - condition: state
-        entity_id: light.lampka_karoliny
-        state: 'off'
-        alias: nie
-      then:
-      - action: light.turn_on
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: button_press
+      sequence:
+      - action: light.toggle
         metadata: {}
         data: {}
         target:
           entity_id: light.lampka_karoliny
-      else:
-      - action: light.turn_on
-        metadata: {}
-        data:
-          brightness_step: 30
-        target:
-          entity_id: light.lampka_karoliny
-    else:
-    - if:
-      - condition: template
-        value_template: '{{ state_attr(''light.lampka_karoliny'', ''brightness'')
-          | int - 30 < 1 }}'
-      then:
-      - target:
-          entity_id: light.lampka_karoliny
-        action: light.turn_off
-        data: {}
-      else:
-      - target:
-          entity_id: light.lampka_karoliny
-        data:
-          brightness_step: -30
-        action: light.turn_on
+      alias: Przycisk
+    - conditions:
+      - condition: trigger
+        id: dimmer_step
+      sequence:
+      - alias: 'kręcimy w:'
+        if:
+        - condition: template
+          value_template: '{{ trigger.event.data.params.step_mode == 0 }}'
+          alias: prawo
+        then:
+        - alias: czy świeci?
+          if:
+          - condition: state
+            entity_id: light.lampka_karoliny
+            state: 'off'
+            alias: nie
+          then:
+          - action: light.turn_on
+            metadata: {}
+            data: {}
+            target:
+              entity_id: light.lampka_karoliny
+          else:
+          - action: light.turn_on
+            metadata: {}
+            data:
+              brightness_step: 30
+            target:
+              entity_id: light.lampka_karoliny
+        else:
+        - if:
+          - condition: template
+            value_template: '{{ state_attr(''light.lampka_karoliny'', ''brightness'')
+              | int - 30 < 1 }}'
+          then:
+          - target:
+              entity_id: light.lampka_karoliny
+            action: light.turn_off
+            data: {}
+          else:
+          - target:
+              entity_id: light.lampka_karoliny
+            data:
+              brightness_step: -30
+            action: light.turn_on
+      alias: Dimmer
   mode: single
 - id: '1755784504307'
   alias: Alerty bezpieczeństwa
@@ -411,15 +555,13 @@
     path: Santanachia/turn_off_lights_after_unavailable.yaml
     input:
       target_lights:
-      - light.taras_l
-      - light.taras_r
       - light.lampka_marcina
       - light.led_krystiana
       - light.led_sypialnia
       - light.led_weroniki
-      - light.salon_l
-      - light.salon_r
       - light.lampka_karoliny
+      - light.tarasowe
+      - light.lampy_salon_2
 - id: '1761312668708'
   alias: Default turn-on brightness for light(s)
   description: ''
@@ -431,15 +573,6 @@
       - light.salon_r
       - light.lampka_karoliny
       - light.lampka_marcina
-- id: '1761684150614'
-  alias: Default LED Sypialna
-  description: ''
-  use_blueprint:
-    path: Santanachia/default_lights_brightness.yaml
-    input:
-      target_lights:
-      - light.led_sypialnia
-      light_brightness: 25
 - id: '1765526903274'
   alias: Tag Lampka Marcina is scanned
   description: ''
@@ -456,80 +589,6 @@
       transition: 3
       brightness_pct: 50
   mode: single
-- id: '1768588687076'
-  alias: Włącznik Salon - Ogród
-  description: ''
-  use_blueprint:
-    path: dbrand666/link_multiple_devices.yaml
-    input:
-      linked_entities:
-      - light.h70b3
-      - light.h70d1
-      - light.smart_socket_1
-      - switch.wlacznik_salon_ogror
-- id: '1773645664802'
-  alias: LED Sypialnia Pilot
-  description: ''
-  use_blueprint:
-    path: FachKraft42/Lidl_4Button_Remote_Switch.yaml
-    input:
-      Lidl_4Button_Remote_switch: 1391f26c9ee6d956d0530ac9b5352b10
-      button_one_short_press:
-      - action: light.turn_off
-        metadata: {}
-        target:
-          device_id: ea42bae6aec5bf5385d5a63bfb71f406
-        data:
-          transition: 3
-      button_two_short_press:
-      - action: light.turn_on
-        metadata: {}
-        target:
-          device_id: ea42bae6aec5bf5385d5a63bfb71f406
-        data:
-          transition: 3
-          brightness_pct: 10
-      button_four_long_press:
-      - action: light.turn_off
-        metadata: {}
-        target:
-          area_id: pokoj_krystiana
-        data:
-          transition: 3
-      - action: light.turn_off
-        metadata: {}
-        target:
-          area_id: bedroom
-        data:
-          transition: 3
-      - action: light.turn_off
-        metadata: {}
-        target:
-          floor_id: parter
-        data:
-          transition: 3
-      - action: light.turn_off
-        metadata: {}
-        target:
-          area_id: cabinet
-        data:
-          transition: 3
-      button_three_short_press:
-      - action: light.turn_on
-        metadata: {}
-        target:
-          device_id: ea42bae6aec5bf5385d5a63bfb71f406
-        data:
-          transition: 3
-          brightness_step_pct: 10
-      button_four_short_press:
-      - action: light.turn_on
-        metadata: {}
-        target:
-          device_id: ea42bae6aec5bf5385d5a63bfb71f406
-        data:
-          transition: 3
-          brightness_step_pct: -10
 - id: '1774467454897'
   alias: Tag Stpialnia is scanned
   description: ''
@@ -590,3 +649,60 @@
       target:
         device_id: c326fc32c8207f22f01ec95561f4ddfa
   mode: single
+- id: '1785000699208'
+  alias: Pool turn on
+  description: ''
+  triggers:
+  - trigger: power.crossed_threshold
+    target:
+      entity_id: sensor.solaredge_current_power
+    options:
+      behavior: each
+      for:
+        hours: 0
+        minutes: 5
+        seconds: 0
+      threshold:
+        type: above
+        value:
+          active_choice: number
+          unit_of_measurement: W
+          number: 1000
+  conditions: []
+  actions:
+  - action: switch.turn_on
+    metadata: {}
+    target:
+      entity_id: switch.smart_socket_1
+    data: {}
+  - action: automation.turn_off
+    metadata: {}
+    target:
+      entity_id: automation.pool_turn_on
+    data:
+      stop_actions: true
+  mode: single
+- id: '1791971043356'
+  alias: IKEA BILRESA Dual Button – Dimmable Light (ZHA)
+  description: ''
+  use_blueprint:
+    path: R00S/bilresa_2button_zha_light.yaml
+    input:
+      remote: 57e560200df617db29fb014cebd6809c
+      light_entity: light.lampka_krystiana
+- id: '1791975476509'
+  alias: IKEA BILRESA Dual Button – Dimmable Light (ZHA)
+  description: ''
+  use_blueprint:
+    path: R00S/bilresa_2button_zha_light.yaml
+    input:
+      remote: fe7f9576e33aaf0af2bfe35bc5bc079b
+      light_entity: light.led_weroniki
+- id: '1791977809912'
+  alias: IKEA BILRESA Dual Button – Dimmable Light (ZHA)
+  description: ''
+  use_blueprint:
+    path: R00S/bilresa_2button_zha_light.yaml
+    input:
+      remote: 6ed91b8f7be6e53c20ebed8dbe67e3ae
+      light_entity: light.led_sypialnia

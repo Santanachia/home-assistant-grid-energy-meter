@@ -216,6 +216,7 @@ Sprawdza najpierw `input_select.pora_roku`:
 |---|---|
 | `Zima` | `winter` (wymuszony) |
 | `Lato` | `summer` (wymuszony) |
+| `Przejściowy` | `transition` (wymuszony, docelowa temperatura zamrożona) |
 | `Auto` (lub brak) | wyznaczany automatycznie wg temp zewnętrznej |
 
 W trybie Auto:

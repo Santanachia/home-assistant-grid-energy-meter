@@ -1,6 +1,10 @@
-# HVAC Control v2 - Full rules reference
+# HVAC Control v4 - Full rules reference
 
-This document is the baseline ruleset for refactoring `hvac_control_flow.json` and `hvac_rooms_config.json`.
+This document describes `hvac_control_flow.json` and `hvac_rooms_config.json`. The room-by-room temperature rules below apply in winter. This update does not include a live Node-RED deployment.
+
+## Regression tests
+
+Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. The 19 tests use mocked Home Assistant (HA), shared state, and clock behavior; they do not test live integration or perform deployment.
 
 ---
 
@@ -11,16 +15,17 @@ This document is the baseline ruleset for refactoring `hvac_control_flow.json` a
 - `low` = `global_settings.base_temp_low`
 - `mid` = `global_settings.base_temp_mid`
 - `comfort` = `global_settings.base_temp_comfort`
-- `summer_cooling_target` = `24` (global, all rooms with AC)
+- `summer_cooling_target` = `global_settings.summer_cooling_target` (currently `25`, default `24`; global, all rooms with AC)
 
 ### Config-driven temperature settings
 
 - `base_temp_low` (default `17`)
 - `base_temp_mid` (default `20`)
 - `base_temp_comfort` (default `22`)
-- `base_temp_mid` is also used when `var.target_temp_<room>` is unavailable
+- `base_temp_mid` is also the winter fallback when no fresh message target, same-season cached target, or valid `var.target_temp_<room>` is available
 - `fallback_outdoor_temp` (default `10`) - used when outdoor sensor is unavailable
-- Outdoor sensor source is hardcoded in flow to `sensor.avg_temp_outdoor` (config key `global_settings.outdoor_temp_sensor` is not used by flow)
+- Outdoor sensor source: `global_settings.outdoor_temp_sensor` (currently/default `sensor.avg_temp_outdoor`)
+- `winter_threshold` (currently/default `15`) and `summer_threshold` (currently/default `22`) determine the operational season in Auto
 - `min_target_temp` (default `8`)
 - `max_target_temp` (default `30`)
 
@@ -175,50 +180,47 @@ No room mode select is used; logic is fully condition-based.
 
 ## HVAC mode/action rules (applies after target temperature is calculated)
 
-## Season selection (current behavior)
+## Shared operational season resolver
 
-`Calculate Season` resolves `msg.season` in this order:
+All temperature and mode triggers enter `Resolve Operational Season` on the same `HVAC Control v4` tab, before either `Season Route (Temperature)` or `Season Route (Mode)`. It attaches room configuration, global settings, and the current `input_boolean.auto_hvac_<room>` state.
 
-1. Manual override (`input_select.pora_roku`):
-	 - `Zima` -> `winter`
-	 - `Lato` -> `summer`
-2. Otherwise (`Auto`):
-	 - outdoor temp `< 15` -> `winter`
-	 - outdoor temp `> 22` -> `summer`
-	 - otherwise -> `transition`
+- `input_select.pora_roku`: `Zima` -> `winter`, `Lato` -> `summer`, `Przejściowy` -> `transition`.
+- Only `Auto` uses the configured outdoor sensor and thresholds: below `winter_threshold` -> `winter`; above `summer_threshold` -> `summer`; the inclusive interval between them -> `transition` (currently `15..22°C`). An invalid outdoor reading uses `fallback_outdoor_temp`.
+- A missing, `unknown`, `unavailable`, or unrecognized season helper leaves control idle; it does not imply Auto. Reversed thresholds also leave Auto idle. Missing configuration or HA states stops processing.
+- There is no calendar-based operational season calculation.
 
-### Important note
-- The code also computes a calendar-based label (`spring_summer` vs `fall_winter`) and `msg.heating_threshold` (`10`/`15`) for status/info.
-- That calendar threshold currently does **not** decide `msg.season`.
+### Transition and internal reset
 
-### Target separation rule (accepted baseline for refactor)
-- `summer`: AC-only control with a **global target = 24°C** (same for all AC rooms).
-- `winter`: radiator-only control with room targets derived from `low/mid/comfort`.
-- In implementation, `Calculate Target Temperature` enforces `global_settings.summer_cooling_target` for rooms that have AC when season is `summer`.
+Both manual and automatic `transition` stop temperature and mode processing: **no HA writes, no forced OFF, and no quiet-switch changes**. Existing device modes, setpoints, quiet states, and HA target variables are left as-is; an already running device is not stopped by this flow.
 
-### Season split after `Calculate Season` (current routing)
+On initialization/config load or a per-room season change (including transition or invalid helper state), the resolver clears `ac_cooling_active_<room>`, invalidates that room's `hvac_target_cache`, records `ac_cooling_reset_epoch_<room>`, and emits an internal `acCoolRequest* = false` reset through `Persist AC Request State (by room)`. These resets run even when Auto HVAC is off and are not HA service calls. Transition/invalid states produce no temperature or mode output.
 
-Flow is now split into explicit season routes immediately after `Calculate Season`:
+### Four seasonal groups and shared execution
 
-- **AC route** (`Season Route (AC Path)`):
-	- 2 outputs: `transition` and `non-transition` (`summer`/`winter`)
-	- `transition` -> `Force AC Off (Transition)` -> `Set AC HVAC Mode and Quiet`
-	- `summer`/`winter` -> `Calculate AC Action` -> `AC Decision Ready?` -> `AC Room Route (Summer)` -> room-specific AC rules -> `Set AC HVAC Mode and Quiet` (including winter heating boost path)
+Both season switches have only `summer` and `winter` outputs. Policies are grouped on the same tab:
 
-- **Radiator route** (`Season Route (Radiator Path)`):
-	- `winter` -> `Prepare Radiator Heat Mode` -> `Set Radiator HVAC Mode`
-	- non-winter (`summer`/`transition`) -> `Prepare Radiator Off Mode` -> `Set Radiator HVAC Mode`
+Canvas layout: configuration is topmost, temperature groups are above mode groups, and triggers and the resolver stay on the left. The delay executor sits outside the summer group beside its room policies (only the summer branch is wired to it); internal request persistence occupies separate upper-right rows, and shared mode writers and the final filter sit to the right of both seasonal branches. This layout-only update changes no behavior or connections.
 
-This makes season behavior explicit and keeps winter AC boost while forcing AC off in transition.
+- **SUMMER - TEMPERATURE**: `Calculate Summer Target` uses the configured global cooling target (currently `25°C`, default `24°C`). `Prepare Target Updates` writes only AC setpoints and the room's `var.target_temp_*` for rooms with AC; radiator setpoints are untouched. Radiator-only rooms bypass target writes but still proceed to mode evaluation.
+- **WINTER - TEMPERATURE**: `Calculate Winter Target` preserves the room rules above; `Prepare Target Updates` updates room target variables and configured radiator/AC setpoints.
+- **SUMMER - MODE**: `Calculate Summer AC Action` -> `AC Decision Ready?` -> `AC Room Route (Summer)` and room rules when needed -> shared `Apply AC Delay Thresholds` -> `Set AC HVAC Mode and Quiet`. Independently, `Summer Radiator Off` -> `Set Radiator HVAC Mode`, including radiator-only rooms and respecting `supports_off`.
+- **WINTER - MODE**: `Calculate Winter AC Action` -> shared `Set AC HVAC Mode and Quiet` retains AC heating boost; `Winter Radiator Heat` -> shared `Set Radiator HVAC Mode` keeps radiators in heat mode.
 
-`Calculate AC Action` is part of the AC path only; radiator control is handled independently by `Season Route (Radiator Path)` + `Set Radiator HVAC Mode`.
+`Auto HVAC Enabled?` gates **mode control only**, before `Get Current State` and `Season Route (Mode)`. Temperature evaluation/writes and internal season resets are not blocked by this toggle. All mode commands pass through `Filter Mode Commands (final)` -> `Call HA Service (Mode)`.
+
+### Fresh targets before mode decisions
+
+- The resolver forces temperature evaluation on startup/config load, season change, explicit temperature triggers, or missing/different-season target cache, even if the incoming trigger requested mode only.
+- `Prepare Target Updates` stores `{season, target_temp}` per room in `hvac_target_cache` and always forwards the fresh target to mode control, even when no HA write is needed. It does not wait for HA variable/setpoint writes to complete.
+- `Get Current State` prefers the fresh message target, then a same-season cached target, then the HA target variable, then the seasonal config fallback (`summer_cooling_target` or `base_temp_mid`). A target from another season is never reused from cache.
+- Summer radiator-only rooms bypass the target cache/write path and still reach the mode gate with the calculated target, allowing radiator OFF evaluation.
 
 ---
 
-## Action decision (`Calculate AC Action` + room AC nodes)
+## Action decision (`Calculate Summer AC Action`, `Calculate Winter AC Action`, and room AC nodes)
 
 ### Transition season
-- Force `off`
+- No action decision or device commands; devices are left as-is.
 
 ### Winter season
 - `heat` when:
@@ -228,9 +230,9 @@ This makes season behavior explicit and keeps winter AC boost while forcing AC o
 
 ### Summer season
 - Global rule for all AC rooms: if nobody is home -> `off`
-- Cooling is considered only when room is too hot (`current_temp > target_temp`)
+- Cooling demand uses the hysteresis thresholds below, then must pass the room window and delay gate
 - Room windows (implemented via `AC Room Route (Summer)` and per-room nodes):
-	- `gabinet`: Mon-Fri `07:45-15:30`, plus overheat override when `current_temp - target_temp >= 1.0°C`
+	- `gabinet`: Mon-Fri `07:50 <= time < 15:30`; no overheat override outside this window
 	- `sypialnia`: Mon-Fri `06:00-07:30`, Sat-Sun `07:30-08:30`, and every day `19:00-22:00`
 	- `krystiana`: all day when sick, all weekend, and whenever `schedule.krystian_at_school` is not active
 	- `weroniki`: all day when sick, all weekend, and whenever `schedule.weronika_at_school` is not active
@@ -254,7 +256,7 @@ Per room, a persistent boolean state (`node-red-contrib-state`) stores whether a
 - `acCoolRequestWeroniki`
 - `acCoolRequestSalon`
 
-When `cool` first appears, the room state timestamp starts the delay timer. Cooling is allowed only when elapsed time is greater than or equal to the matched delay.
+When `cool` first appears, the room state timestamp starts the delay timer. For a positive delay, cooling is allowed only when elapsed time is greater than or equal to the matched delay and the active request timestamp is at or after `ac_cooling_reset_epoch_<room>`. A stale request from a previous season cannot satisfy the delay; missing/invalid timestamps or reset epochs give zero elapsed time. A nonpositive delay allows cooling immediately.
 
 Before delay elapses, flow now uses **hold semantics** (`ac_delay_hold=true`): no AC mode command is sent (instead of forcing `off`). This means delay truly postpones turning cooling on and does not actively switch units off while waiting.
 
@@ -262,13 +264,13 @@ A periodic trigger (`Every 1 min (AC delay re-check)`) re-runs mode evaluation s
 The timer now passes through `Route Active AC Delay Rooms`, which emits only rooms with active `acCoolRequest* == true` state.
 If no room has an active cool request, the flow exits early and does not continue through mode evaluation.
 
-### Summer anti-flapping hysteresis (`Calculate AC Action`)
+### Summer anti-flapping hysteresis (`Calculate Summer AC Action`)
 
 - To prevent rapid `off/cool` oscillation, summer cooling now uses a per-room latch in flow context: `ac_cooling_active_<room>`.
-- Start cooling threshold: `target_temp + ac_cool_on_delta` (default `+0.3°C`).
-- Stop cooling threshold: `target_temp - ac_cool_off_delta` (default `-0.2°C`).
-- While cooling is active, the flow keeps cooling until temperature drops below the stop threshold.
-- Latch resets to `false` when season is `winter`/`transition`, no one is home, or temperature inputs are invalid.
+- Start demand at or above `target_temp + ac_cool_on_delta` (default `+0.3°C`).
+- Stop demand at or below `target_temp - ac_cool_off_delta` (default `-0.2°C`).
+- While latched, demand continues above the stop threshold, but room rules can still request `off`.
+- The resolver resets the latch on initialization/season changes; summer action logic also clears it when no one is home or temperature inputs/source are invalid.
 
 Output contract of `Apply AC Delay Thresholds` (2 outputs):
 - Output 1 -> persistence path (`Persist AC Request State (by room)`) receives only `persistMsg`
@@ -282,103 +284,85 @@ Output contract of `Apply AC Delay Thresholds` (2 outputs):
 
 ### Radiators (`grzejnik_*`)
 - `winter` -> set mode `heat`
-- other seasons -> set mode `off` (if radiator supports off)
-- Commands are skipped when radiator entity state is `unavailable`/`unknown`
+- `summer` -> set mode `off` only if the configured radiator has `supports_off: true`
+- `transition`/invalid season -> no commands; existing mode is unchanged
+- The final mode filter skips commands for missing/`unavailable`/`unknown` radiator entities
 
 ### AC units (`klima_*`)
 - Target mode comes from action: `heat` / `cool` / `off`
-- Safety override in `Set AC HVAC Mode and Quiet`: when `current_temp - target_temp >= 1.0°C`, `off` is overridden to `cool` (prevents sending OFF while room is clearly overheated)
+- `Set AC HVAC Mode and Quiet` honors the selected action, including `off` above target. There is no overheat override and no blanket above-target skip; summer windows and winter OFF decisions remain effective
 - Universal compare-and-apply guard in `Set AC HVAC Mode and Quiet`: commands are enqueued only when current state differs from target state (applies to both HVAC mode and quiet switch)
-- Diagnostic logging in `Set AC HVAC Mode and Quiet` (`[DIAG SET_AC]`) now applies to **all rooms** when `global_settings.diag_logging == true` (no room-name filter)
+- Diagnostic logging in `Set AC HVAC Mode and Quiet` (`[SET_AC]`) applies to all rooms when `global_settings.diag_logging == true`
 - Quiet switch is adjusted only while action is `heat` or `cool`
-- Summer room-window logic is implemented directly in `Calculate AC Action` (no `cooling_policy` in config)
-- Defensive handling: `Set AC HVAC Mode and Quiet` now safely exits with warning/status when `msg.state.climate_entities` is missing
+- Summer room-window logic lives in the `AC Rules - ...` nodes, not in config `cool_schedule`/`cooling_policy`
+- The executor exits when states or `msg.state.climate_entities` are missing, the season/action is invalid, or a cooling delay hold is active; advertised `hvac_modes` are respected
 - Commands are skipped when AC entity state is `unavailable`/`unknown`
 - Quiet-switch commands are skipped when quiet switch state is `unavailable`/`unknown`
 - All mode-path commands pass through `Filter Mode Commands (final)` before `Call HA Service (Mode)` as a last safety gate
 
-### Climate temperature writes (`Set Climate Temperatures`)
-- `climate.set_temperature` commands are skipped for entities with state `unavailable`/`unknown`
+### Temperature writes (`Prepare Target Updates`)
+- `climate.set_temperature` and `var.set` writes skip missing/`unavailable`/`unknown` entities
+- Writes are emitted only for an invalid current numeric value or a difference greater than `0.1°C`; climate calls use `Call HA Service (Temp)` and variable writes use `Update var.target_temp_*`
 
 ---
 
-## Trigger regex and entities currently used
+## Triggers and routing scope
 
-### Trigger pre-filtering (`Trigger All Rooms`)
+Every route below enters `Resolve Operational Season`; none bypasses the shared season gate. Temperature requests calculate first and then forward to mode evaluation. Mode requests also calculate first when initialization, season change, or a missing same-season cache requires it.
 
-- Both `Trigger All Rooms (Temp)` and `Trigger All Rooms (Mode)` now pre-filter rooms before sending messages downstream.
-- A room is skipped when all its configured climate entities are missing or currently `unavailable`/`unknown`.
-- This reduces unnecessary downstream processing and avoids generating service calls for fully unavailable rooms.
+### Initialization, configuration, and global triggers
+
+- `Initialize on Deploy` (once, after 10 seconds) and `Home Assistant Started` read and parse `hvac_rooms_config.json`, then `Store Config in Flow Context` stores static config and sets `configLoaded = true`.
+- Same-tab links `Config Ready - Recalculate All Targets` -> `Config Ready - Temperature Entry` enter `Trigger All Rooms (Temp)`: reset/recalculate all configured rooms, then evaluate modes. Config becomes active when this load path runs; there is no file-change watcher.
+- `Every 15 min` enters `Trigger All Rooms (Temp)` for periodic target calculation followed by mode evaluation.
+- Despite its name, `Mode Triggers (Global)` (`zone.home`, `input_select.pora_roku`) also enters `Trigger All Rooms (Temp)`: temperature first, then mode. Unknown/unavailable season-helper events are not filtered out by this trigger, allowing the resolver to become idle.
+- Full-room fanout includes **all configured rooms**, even if every climate entity is missing/unavailable. There is no room-availability prefilter; unavailable entities are skipped at temperature writes or the final mode-command filter. There is no separate `Trigger All Rooms (Mode)` node in v4.
+
+### Scoped temperature triggers
+
+`Temperature Triggers` -> `Route Temperature Trigger Scope` -> shared resolver, with `section: temperature`:
+
+- `input_select.ogrzewanie_.*` -> the matching configured room; `krystian` normalizes to `krystiana`, `weronika` to `weroniki` (other current matches: `salon`, `sypialnia`, `gabinet`).
+- `calendar.krystianbielecki16_gmail_com` -> `krystiana`.
+- `calendar.santanachia_gmail_com` -> `gabinet`.
+- `calendar.swieta_w_polsce` -> all configured rooms.
+- Unmatched selections/events are ignored.
+
+### Scoped mode triggers
+
+`Mode Triggers (Targeted)` subscribes to both school schedules and the broad `^sensor\.` regex. `Route Mode Trigger Scope` filters events before the shared resolver, with `section: mode`:
+
+- The configured `outdoor_temp_sensor` (default `sensor.avg_temp_outdoor`) is checked **before** room-name matching and broadcasts to all configured rooms, even when its name is outside `sensor.avg_temp_*`.
+- `schedule.krystian_at_school` -> `krystiana` + `salon`.
+- `schedule.weronika_at_school` -> `weroniki` + `salon`.
+- `sensor.avg_temp_<room>` -> that configured room only.
+- Other `sensor.avg_temp_*` names broadcast to all configured rooms; unrelated sensors are ignored.
+- `Every 1 min (AC delay re-check)` -> `Route Active AC Delay Rooms` -> shared resolver emits only configured rooms with an active mapped `acCoolRequest*`; no active requests means no evaluation.
+
+### Boolean state triggers
+
+`Boolean HVAC State Changes` -> `Handle Boolean HVAC Changes` -> shared resolver:
+
+- `input_boolean.auto_hvac_*` -> only the matching configured room, as a mode request.
+- `input_boolean.weronika_chora` -> `weroniki` + `salon`, as temperature requests followed by mode evaluation.
+- `input_boolean.krystian_chory` -> `krystiana` + `salon`, as temperature requests followed by mode evaluation.
+- `input_boolean.goscie` -> `gabinet` + `salon`, as temperature requests followed by mode evaluation.
+
+These are the actual scoped routes, not a broadcast to every room whose winter rules reference a boolean. Boolean handlers do not mutate `hvac_config`; current HA states are the source of truth. `Store Config in Flow Context` stores static config without runtime hydration of `auto_hvac_enabled`, `isSick`, or `sickPeople`.
+
+### Climate attribute triggers
+
+- `Climate Attribute Changes` subscribes to `climate.klima_.*` and `climate.grzejnik_.*` with `outputOnlyOnStateChange: false`, so attribute-only changes are delivered.
+- `Filter: Target Temp Changed` requires both old/new `attributes.temperature` and ignores differences below `0.1°C`.
+- It resolves one room from `hvac_config.rooms[*].climate_entities`, with an entity-name fallback, and sends a mode request through the shared resolver; it does not broadcast.
 
 ### Current temperature source for mode decisions
 
-- In `Get Current State`, `msg.state.current_temp` is taken **only** from `sensor.avg_temp_<room>` (for example `sensor.avg_temp_salon`).
-- The flow does **not** use `climate.*.attributes.current_temperature` as a fallback for mode decisions.
-- Diagnostic messages now include `currentTempSource` so the source sensor is visible in logs.
-- Additional guards in `Calculate AC Action` and `Set AC HVAC Mode and Quiet` reject unexpected `current_temp_source` values and force-safe behavior (`off` / skip command).
+- `Get Current State` reads `msg.state.current_temp` only from `sensor.avg_temp_<room>`; there is no fallback to climate `current_temperature` attributes.
+- `current_temp_source` records that sensor. Seasonal AC action nodes choose `off` for invalid numeric inputs or an unexpected source; the shared executor does not suppress that OFF command because the room is above target.
+- Mode occupancy uses `global_settings.home_zone` (default `zone.home`); winter room rules and the global occupancy trigger use `zone.home`.
 
-### Temperature triggers
-- `input_select.ogrzewanie_.*`
-- `calendar.krystianbielecki16_gmail_com`
-- `calendar.santanachia_gmail_com`
-- `calendar.swieta_w_polsce`
-
-### Temperature trigger routing scope
-
-- `Temperature Triggers` now passes through `Route Temperature Trigger Scope` and then directly to `Get Room Config (Temp)`.
-- Routing is targeted by trigger entity:
-	- `input_select.ogrzewanie_salon` -> `salon`
-	- `input_select.ogrzewanie_sypialnia` -> `sypialnia`
-	- `input_select.ogrzewanie_gabinet` -> `gabinet`
-	- `input_select.ogrzewanie_krystian` -> `krystiana` (name normalized)
-	- `input_select.ogrzewanie_weronika` -> `weroniki` (name normalized)
-	- `calendar.krystianbielecki16_gmail_com` -> `krystiana`
-	- `calendar.santanachia_gmail_com` -> `gabinet`
-- `calendar.swieta_w_polsce` is treated as a global trigger and fans out to all configured rooms.
-
-### Mode triggers
-- `Mode Triggers (Global)`:
-	- `zone.home`
-	- `input_select.pora_roku`
-- `Mode Triggers (Targeted)`:
-	- `sensor.avg_temp_.*`
-	- `schedule.krystian_at_school`
-	- `schedule.weronika_at_school`
-
-### Mode trigger routing scope
-
-- `Mode Triggers (Global)` goes directly to `Trigger All Rooms (Mode)`.
-
-- `Mode Triggers (Targeted)` passes through `Route Mode Trigger Scope` (single output).
-
-- Global triggers keep full-room evaluation via `Trigger All Rooms (Mode)`:
-	- `zone.home`
-	- `input_select.pora_roku`
-- Selective triggers bypass `Trigger All Rooms (Mode)` and go directly to `Get Room Config (Mode)`:
-	- `schedule.krystian_at_school` -> `krystiana` + `salon`
-	- `schedule.weronika_at_school` -> `weroniki` + `salon`
-	- `sensor.avg_temp_<room>` -> `<room>` only
-- For non-room `sensor.avg_temp_*` entities (for example outdoor), flow still bypasses `Trigger All Rooms (Mode)` and fans out directly to all configured rooms.
-
-### Boolean mode-state trigger (merged path)
-
-- `Sick State Changes` and `Auto HVAC State Changes` are merged into one trigger: `Boolean HVAC State Changes`.
-- The first node after it is `Handle Boolean HVAC Changes` and it handles all `input_boolean` mode-related updates in one place:
-	- `input_boolean.auto_hvac_*` -> triggers only that room.
-	- `input_boolean.weronika_chora` / `input_boolean.krystian_chory` -> triggers person room + `salon`.
-	- `input_boolean.goscie` -> triggers `gabinet` + `salon`.
-- `Handle Boolean HVAC Changes` no longer mutates `hvac_config` for these booleans.
-- Source of truth for boolean state is Home Assistant entities read downstream (`Get Room Config (Mode)` / room logic), not cached writes in flow config.
-- `Store Config in Flow Context` also keeps only static config metadata (no runtime hydration of `auto_hvac_enabled`, `isSick`, `sickPeople`).
-
-### Climate attribute trigger routing
-
-- `Climate Attribute Changes` (`climate.klima_.*|climate.grzejnik_.*`) is used only for target-temperature attribute changes.
-- After `Filter: Target Temp Changed`, the flow resolves the room from `hvac_config.rooms[*].climate_entities`.
-- The message is routed directly to `Get Room Config (Mode)` for that single room.
-- This path intentionally bypasses `Trigger All Rooms (Mode)` to avoid duplicate logs and unnecessary full-room reevaluation.
-
-### Live entities matching `sensor.avg_temp_.*` (from MariaDB via SQLTools connection)
+### Current room/outdoor sensor names
 - `sensor.avg_temp_gabinet`
 - `sensor.avg_temp_krystiana`
 - `sensor.avg_temp_lazienka`

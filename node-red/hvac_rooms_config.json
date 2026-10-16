@@ -4,7 +4,7 @@
     "outdoor_temp_sensor": "sensor.avg_temp_outdoor",
     "winter_threshold": 15,
     "summer_threshold": 22,
-    "summer_cooling_target": 24,
+    "summer_cooling_target": 25,
     "base_temp_low": 17,
     "base_temp_mid": 20,
     "base_temp_comfort": 22,

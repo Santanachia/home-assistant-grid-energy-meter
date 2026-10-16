@@ -1,7 +1,6 @@
 ---
 description: "Use when analyzing Home Assistant water tester sensors, basen słodkowodny quality, MariaDB/API history, last 24h trends, and actionable pool chemistry recommendations."
-mode: agent
-model: GPT-5.4
+model: GPT-6 Astra (copilot)
 tools: ["read", "search", "execute"]
 argument-hint: "Podaj entity lub nazwę urządzenia (np. Tester wody), zakres czasu (domyślnie ostatnie 24h), i co chcesz poprawić (np. pH, ORP, klarowność)."
 ---
