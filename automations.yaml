@@ -66,8 +66,8 @@
       transition: 10
     target:
       entity_id:
-      - light.h70b3
       - light.lampy_salon
+      - light.podjazd
   mode: single
 - id: '1700609965129'
   alias: Guest device tracker
@@ -192,58 +192,45 @@
     - light.smart_socket_1
     - switch.wlacznik_salon_ogror
 - id: '1721716275283'
-  alias: Włącznik Krystiana
+  alias: Krystiana Górne backlight
   description: ''
   triggers:
   - trigger: state
-    entity_id: light.lampka_krystiana
-    id: krystian_lampka_light
-  - trigger: state
-    entity_id: switch.wlacznik_krystiana_lampka
-    id: krystian_lampka_switch
-  - trigger: state
-    entity_id: switch.wlacznik_krystiana_gorne
-    id: krystian_gorne_switch
-  - trigger: state
-    entity_id: light.gorne_krystiana
-    id: krystian_gorne_light
-    enabled: false
-  conditions:
-  - condition: template
-    value_template: "{{\n  trigger.to_state.state != trigger.from_state.state\n  and
-      trigger.to_state.state in ['on', 'off']\n  and (\n    trigger.to_state.context.parent_id
-      is none\n    or (\n      trigger.to_state.context.id != this.context.id\n      and
-      trigger.to_state.context.parent_id != this.context.id\n    )\n  )\n}}"
+    entity_id: switch.wlacznik_krystiana_led
+    id: krystian_led_switch
+  conditions: []
   actions:
-  - choose:
-    - conditions:
-      - condition: trigger
-        id:
-        - krystian_lampka_light
-        - krystian_lampka_switch
-      sequence:
-      - action: homeassistant.turn_{{ trigger.to_state.state }}
-        target:
-          entity_id: '{{ krystian_lampka_entities | reject(''eq'', trigger.entity_id)
-            | list }}'
-      alias: Lampka
-    - conditions:
-      - condition: trigger
-        id:
-        - krystian_gorne_switch
-        - krystian_gorne_light
-      sequence:
-      - action: homeassistant.turn_{{ trigger.to_state.state }}
-        target:
-          entity_id: '{{ krystian_gorne_entities | reject(''eq'', trigger.entity_id)
-            | list }}'
-      alias: Górne
+  - variables:
+      background_on: '{{ is_state(krystian_background_light, ''on'') }}'
+      main_on: '{{ is_state(krystian_main_light, ''on'') }}'
+      next_background: '{{ ''off'' if background_on and not main_on else ''on'' }}'
+      next_main: '{{ ''off'' if background_on and main_on else ''on'' }}'
+  - if:
+    - condition: template
+      value_template: '{{ not is_state(krystian_gorne_entities, ''on'') }}'
+    then:
+    - action: homeassistant.turn_on
+      target:
+        entity_id: '{{ krystian_gorne_entities }}'
+      data: {}
+  - action: light.turn_on
+    target:
+      entity_id: '{{ ([krystian_background_light] if next_background == ''on'' else
+        []) + ([krystian_main_light] if next_main == ''on'' else []) }}'
+  - if:
+    - condition: template
+      value_template: '{{ ''off'' in [next_background, next_main] }}'
+    then:
+    - action: light.turn_off
+      target:
+        entity_id: '{{ krystian_background_light if next_background == ''off'' else
+          krystian_main_light }}'
   variables:
-    krystian_lampka_entities:
-    - light.lampka_krystiana
-    - switch.wlacznik_krystiana_lampka
+    krystian_background_light: light.pokoj_krystiana_gorne_krystiana_background_light
+    krystian_main_light: light.pokoj_krystiana_gorne_krystiana_main_light
     krystian_gorne_entities:
     - switch.wlacznik_krystiana_gorne
+    - light.pokoj_krystiana_gorne_krystiana
     - light.gorne_krystiana
 - id: '1721716314745'
   alias: Włącznik Weroniki
@@ -514,7 +501,7 @@
             name: default
             critical: 1
             volume: 1
-    action: notify.mobile_app_xiaomimi10
+    action: notify.mobile_app_pixel_10
     enabled: true
   mode: single
 - id: '1756493390522'
@@ -562,17 +549,6 @@
       - light.lampka_karoliny
       - light.tarasowe
       - light.lampy_salon_2
-- id: '1761312668708'
-  alias: Default turn-on brightness for light(s)
-  description: ''
-  use_blueprint:
-    path: Santanachia/default_lights_brightness.yaml
-    input:
-      target_lights:
-      - light.salon_l
-      - light.salon_r
-      - light.lampka_karoliny
-      - light.lampka_marcina
 - id: '1765526903274'
   alias: Tag Lampka Marcina is scanned
   description: ''
@@ -590,7 +566,7 @@
       brightness_pct: 50
   mode: single
 - id: '1774467454897'
-  alias: Tag Stpialnia is scanned
+  alias: Tag Sypialnia is scanned
   description: ''
   triggers:
   - trigger: tag
@@ -706,3 +682,40 @@
     input:
       remote: 6ed91b8f7be6e53c20ebed8dbe67e3ae
       light_entity: light.led_sypialnia
+- id: '1792952914677'
+  alias: Krystiana Górne
+  description: ''
+  use_blueprint:
+    path: dbrand666/link_multiple_devices.yaml
+    input:
+      linked_entities:
+      - switch.wlacznik_krystiana_gorne
+      - light.gorne_krystiana
+      - light.pokoj_krystiana_gorne_krystiana
+- id: '1792997705972'
+  alias: Krystiana lampka
+  description: ''
+  use_blueprint:
+    path: dbrand666/link_multiple_devices.yaml
+    input:
+      linked_entities:
+      - switch.wlacznik_krystiana_lampka
+      - light.lampka_krystiana
+- id: '1793610828017'
+  alias: Auto TV turn off
+  description: ''
+  triggers:
+  - trigger: media_player.started_playing
+    target:
+      entity_id: media_player.sony_kd_65xh9096
+    options:
+      behavior: each
+      for: 00:00:00
+  conditions: []
+  actions:
+  - action: media_player.turn_off
+    metadata: {}
+    target:
+      entity_id: media_player.sony_kd_65xh9096
+    data: {}
+  mode: single

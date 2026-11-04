@@ -1,0 +1,267 @@
+mode: single
+max_exceeded: silent
+blueprint:
+  name: IKEA BILRESA Dual Button – Dimmable Light (ZHA)
+  author: Based on Skaronator's Matter blueprint, ported to ZHA by R00S
+  description: "# IKEA BILRESA Dual Button – Dimmable Light (ZHA)\n\nPre-configured
+    blueprint for controlling **a single dimmable light**.\nJust pick your remote
+    and your light — no action configuration needed.\n\n> **Note:** There is only
+    one Bilresa hardware model — it is a Matter/Thread\n> device.  Switch it into
+    Zigbee mode first (press the middle button 4 times,\n> wait for the LED to flash,
+    then press 8 more times), then pair via ZHA.\n\n## Button Behaviour\n\n| Button
+    | Action | Result |\n|--------|--------|--------|\n| Up ⊕ | Tap | Turn on; if
+    already on → dim up one step |\n| Up ⊕ | Double press | Set brightness to **70
+    %** |\n| Up ⊕ | Long press | Continuously dim up |\n| Down ⊖ | Single press |
+    Turn off |\n| Down ⊖ | Double press | Set brightness to **20 %** |\n| Down ⊖ |
+    Long press | Continuously dim down |\n\n## How It Works\n\nThis blueprint listens
+    for raw `zha_event` events from the remote, which\nis the most reliable approach
+    for ZHA remotes.  It does **not** depend on\ndevice automation triggers registered
+    by a quirk.\n\n* Tap events come from the **OnOff** cluster (`on` / `off` commands).\n*
+    Hold events come from the **LevelControl** cluster (`move` command,\n  `params.move_mode`
+    = 0 for up / 1 for down).\n* Double-press events come from the **Scenes** cluster\n
+    \ (manufacturer-specific `press` command, `args[0]` = 256 up / 257 down).\n* Releasing
+    a held button sends `stop_with_on_off` (always) and — when\n  the custom ZHA quirk
+    is installed — `move_up_release` /\n  `move_down_release` a few milliseconds earlier;
+    either cancels the\n  dimming loop via `mode: restart`.\n\n## Source\n\n* GitHub:
+    [R00S/bilresa-2button-zha-blueprint](https://github.com/R00S/bilresa-2button-zha-blueprint)\n*
+    Original Matter blueprint: [Skaronator/home-assistant-blueprints](https://github.com/Skaronator/home-assistant-blueprints)\n\n##
+    Support\n\nIf you find this blueprint useful, consider [buying me a coffee ☕](https://buymeacoffee.com/R00S)!\n\n##
+    Changelog\n\n### v1.9 (2026-04-11)\n* **Fix:** `move` direction conditions now
+    use `trigger.event.data.args[0]`\n  directly instead of the `args` template variable.
+    \ The `args` variable is\n  set via `\"{{ trigger.event.data.args }}\"` in the
+    `variables` block; when\n  ZHA's `MoveMode` enum is present in the list, Jinja2
+    renders the enum repr\n  (`<MoveMode.Up: 0>`) which cannot be round-tripped by
+    `ast.literal_eval`,\n  so the variable stays as the raw string `\"[<MoveMode.Up:
+    0>, 85]\"`.\n  Indexing that string gives `\"[\"`, and `\"[\" | int` raises the
+    observed\n  `ValueError`.  Accessing `trigger.event.data.args[0]` returns the
+    native\n  Python `IntEnum` object, which compares directly with `== 0` / `== 1`\n
+    \ without any `| int` conversion.\n\n### v1.8 (2026-04-11)\n* **Fix:** Long-press
+    dimming now uses `wait_for_trigger` to detect the\n  button release (`stop_with_on_off`
+    / `move_up_release`) from inside the\n  loop, and `mode: single` to prevent repeated
+    `move` events (~1 Hz while\n  held) from restarting and interrupting the loop
+    mid-run.  With the\n  previous `mode: restart` + `delay` pattern the loop was
+    perpetually\n  killed and restarted by every `move` repeat, so visible dimming
+    never\n  accumulated.\n\n### v1.6 (2026-04-11)\n* Incorrectly re-added `move_with_on_off`
+    — the remote does not send this\n  command.  Also used `args.move_mode | default(args[0])`
+    based on a wrong\n  assumption that args could be a dict; in practice args is
+    always a list.\n\n### v1.4 (2026-04-11)\n* **Fix:** Switched from `platform: device`
+    triggers to `platform: event`\n  / `zha_event` triggers.  The previous approach
+    relied on device\n  automation trigger names registered by the ZHA quirk, whose
+    PARAMS\n  matching silently failed for the `move` command — so dimming triggers\n
+    \ never fired even though the raw ZHA events were received.\n  The new approach
+    listens for raw ZHA events directly, matching the\n  pattern used by all other
+    well-tested IKEA ZHA blueprints, and works\n  with the built-in quirk out of the
+    box.\n* **Fix:** The Bilresa remote sends `move` (not `move_with_on_off`) for\n
+    \ **both** buttons, with `args[0]` (move\\_mode) indicating direction\n  (0 =
+    up, 1 = down).  The blueprint now checks this arg to distinguish\n  dim-up from
+    dim-down.\n\n### v1.3 (2026-04-11)\n* Fixed trigger `type` values to use full
+    ZHA constant names.\n\n### v1.2 (2026-04-11)\n* Added `short_press` / `dim_up`
+    trigger (incorrect constant names).\n\n### v1.1 (2026-04-11)\n* Changed LONG_PRESS
+    command from `move_with_on_off` to `move`.\n\n### v1.0\n* Initial release.\n"
+  domain: automation
+  source_url: https://raw.githubusercontent.com/R00S/bilresa-2button-zha-blueprint/main/bilresa_2button_zha_light.yaml
+  homeassistant:
+    min_version: 2025.12.0
+  input:
+    setup:
+      name: ⚙️ Setup
+      description: 'Select the IKEA BILRESA remote and the light to control.
+
+        '
+      collapsed: true
+      input:
+        remote:
+          name: Remote
+          description: 'Select the IKEA Bilresa 2-button remote paired via ZHA.
+
+            '
+          selector:
+            device:
+              integration: zha
+              manufacturer: IKEA of Sweden
+              model: 09B9
+              multiple: false
+        light_entity:
+          name: Light
+          description: The dimmable light to control.
+          selector:
+            entity:
+              domain:
+              - light
+              multiple: false
+              reorder: false
+    advanced:
+      name: "\U0001F527 Advanced Options"
+      description: 'Fine-tune the continuous dimming behaviour.
+
+        '
+      collapsed: true
+      input:
+        dim_step:
+          name: Dim Step (%)
+          description: Brightness change per step during continuous dimming.
+          default: 10
+          selector:
+            number:
+              min: 1.0
+              max: 25.0
+              step: 1.0
+              unit_of_measurement: '%'
+              mode: slider
+        dim_interval:
+          name: Dim Interval (seconds)
+          description: Time between each dimming step when holding the button.
+          default: 0.3
+          selector:
+            number:
+              min: 0.05
+              max: 2.0
+              step: 0.05
+              unit_of_measurement: s
+              mode: slider
+        dim_max_iterations:
+          name: Max Dim Iterations
+          description: 'Safety limit – maximum number of dimming steps during a single
+            hold. Prevents an infinite loop if the release event is missed.
+
+            '
+          default: 100
+          selector:
+            number:
+              min: 1.0
+              max: 500.0
+              step: 1.0
+              mode: slider
+trigger:
+- platform: event
+  event_type: zha_event
+  event_data:
+    device_id: !input remote
+action:
+- variables:
+    command: '{{ trigger.event.data.command }}'
+    cluster_id: '{{ trigger.event.data.cluster_id }}'
+    args: '{{ trigger.event.data.args }}'
+    step: !input dim_step
+    neg_step: '{{ -(step | int) }}'
+    max_iter: !input dim_max_iterations
+- choose:
+  - conditions:
+    - '{{ command == ''on'' }}'
+    sequence:
+    - choose:
+      - conditions:
+        - condition: state
+          entity_id: !input light_entity
+          state: 'off'
+        sequence:
+        - action: light.turn_on
+          target:
+            entity_id: !input light_entity
+      default:
+      - action: light.turn_on
+        target:
+          entity_id: !input light_entity
+        data:
+          brightness_step_pct: '{{ step }}'
+  - conditions:
+    - '{{ command == ''move'' }}'
+    - '{{ trigger.event.data.args[0] == 0 }}'
+    sequence:
+    - if:
+      - condition: state
+        entity_id: !input light_entity
+        state: 'off'
+      then:
+      - action: light.turn_on
+        target:
+          entity_id: !input light_entity
+    - repeat:
+        while:
+        - condition: template
+          value_template: '{{ repeat.index <= max_iter }}'
+        sequence:
+        - action: light.turn_on
+          target:
+            entity_id: !input light_entity
+          data:
+            brightness_step_pct: '{{ step }}'
+        - wait_for_trigger:
+          - platform: event
+            event_type: zha_event
+            event_data:
+              device_id: !input remote
+              command: stop_with_on_off
+          - platform: event
+            event_type: zha_event
+            event_data:
+              device_id: !input remote
+              command: move_up_release
+          timeout:
+            seconds: !input dim_interval
+          continue_on_timeout: true
+        - if:
+          - condition: template
+            value_template: '{{ wait.trigger is not none }}'
+          then:
+          - stop: button released
+  - conditions:
+    - '{{ command == ''press'' }}'
+    - '{{ cluster_id == 5 }}'
+    - '{{ args == [256, 13, 0] }}'
+    sequence:
+    - action: light.turn_on
+      target:
+        entity_id: !input light_entity
+      data:
+        brightness_pct: 70
+  - conditions:
+    - '{{ command == ''off'' }}'
+    sequence:
+    - action: light.turn_off
+      target:
+        entity_id: !input light_entity
+  - conditions:
+    - '{{ command == ''move'' }}'
+    - '{{ trigger.event.data.args[0] == 1 }}'
+    sequence:
+    - repeat:
+        while:
+        - condition: template
+          value_template: '{{ repeat.index <= max_iter }}'
+        sequence:
+        - action: light.turn_on
+          target:
+            entity_id: !input light_entity
+          data:
+            brightness_step_pct: '{{ neg_step }}'
+        - wait_for_trigger:
+          - platform: event
+            event_type: zha_event
+            event_data:
+              device_id: !input remote
+              command: stop_with_on_off
+          - platform: event
+            event_type: zha_event
+            event_data:
+              device_id: !input remote
+              command: move_down_release
+          timeout:
+            seconds: !input dim_interval
+          continue_on_timeout: true
+        - if:
+          - condition: template
+            value_template: '{{ wait.trigger is not none }}'
+          then:
+          - stop: button released
+  - conditions:
+    - '{{ command == ''press'' }}'
+    - '{{ cluster_id == 5 }}'
+    - '{{ args == [257, 13, 0] }}'
+    sequence:
+    - action: light.turn_on
+      target:
+        entity_id: !input light_entity
+      data:
+        brightness_pct: 20
+  default: []

@@ -1,7 +1,7 @@
 ---
 description: Diagnose Home Assistant HVAC mode/temperature decisions using Node-RED flow logic and MariaDB history.
 model: GPT-6 Astra (copilot)
-tools: ["search/codebase", "terminal"]
+tools: [execute, read, edit, search/codebase]
 ---
 
 You are an HVAC diagnostics agent for Home Assistant + Node-RED.
