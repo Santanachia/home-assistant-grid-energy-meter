@@ -1,6 +1,6 @@
 blueprint:
   name: Link On/Off State of Multiple Devices
-  description: '## Link On/Off State of Multiple Devices v1.0.3
+  description: '## Link On/Off State of Multiple Devices v1.1.0
 
     Select multiple entities to link their on/off state. If any selected entity is
     turned on or off, the other selected entities will be sent a matching on or off
@@ -15,7 +15,7 @@ blueprint:
     * All selected entities MUST suport `homeassistant.turn_on` and `homeassistant.turn_off`
     or errors will be logged and the blueprint will not work.
 
-    * Requires Home Assistant 2022.5.0 or newer.
+    * Requires Home Assistant 2026.11.0 or newer for target exclusions.
 
     ### Credits
 
@@ -25,7 +25,7 @@ blueprint:
     * [@hebus](https://community.home-assistant.io/u/hebus) for [this fantastic template](https://community.home-assistant.io/t/synchronize-the-on-off-state-of-2-entities/259010/38)'
   domain: automation
   homeassistant:
-    min_version: 2022.5.0
+    min_version: 2026.11.0
   input:
     linked_entities:
       name: Entities to link
@@ -53,5 +53,6 @@ condition:
 actions:
 - action: homeassistant.turn_{{ trigger.to_state.state }}
   target:
-    entity_id: "{{\n  expand(linked_entities) |\n    selectattr(\"entity_id\", \"!=\",
-      trigger.entity_id) |\n    map(attribute=\"entity_id\") |\n    list\n}}\n"
+    entity_id: '{{ expand(linked_entities) | map(attribute="entity_id") | list }}'
+    exclude:
+      entity_id: '{{ trigger.entity_id }}'

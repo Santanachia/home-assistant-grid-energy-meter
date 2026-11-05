@@ -3,16 +3,15 @@ pora_spac_2:
   - action: light.turn_off
     metadata: {}
     data:
-      transition: 5
+      transition: 3
     target:
-      floor_id: parter
-      area_id:
-      - bedroom
-      - cabinet
-      - pokoj_krystiana
-      entity_id:
-      - light.wlacznik_weroniki_gorne
-      - light.lampka_weroniki
+      floor_id:
+      - parter
+      - pietro
+      exclude:
+        entity_id:
+        - light.led_weroniki
+        - light.podjazd
   - action: media_player.turn_off
     metadata: {}
     target:
@@ -25,6 +24,21 @@ pora_spac_2:
     target:
       entity_id: switch.smart_socket_1
     data: {}
+  - if:
+    - condition: light.is_on
+      target:
+        entity_id: light.led_weroniki
+      options:
+        behavior: any
+        for: 00:00:00
+    then:
+    - action: light.turn_on
+      metadata: {}
+      target:
+        entity_id: light.led_weroniki
+      data:
+        transition: 2
+        brightness_pct: 25
   alias: Pora spać
   description: ''
   icon: mdi:bed

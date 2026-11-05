@@ -13,18 +13,14 @@
   conditions: []
   actions:
   - data: {}
-    target:
-      area_id:
-      - garden
-      - pokoj_krystiana
-      - pokoj_weroniki
-      - bedroom
-      - cabinet
-      entity_id:
-      - light.garazowe
-      - light.salon_l
-      - light.salon_r
     action: light.turn_off
+    target:
+      floor_id:
+      - pietro
+      - parter
+      exclude:
+        entity_id:
+        - light.podjazd
   mode: single
 - id: '1695851963358'
   alias: Sunrise
@@ -34,18 +30,11 @@
   conditions: []
   actions:
   - data: {}
-    target:
-      entity_id:
-      - light.podjazd
-      - light.wlacznik_salon_none
-      - light.led_weroniki
-      - light.salon_l
-      - light.salon_r
-      area_id:
-      - bedroom
-      - pokoj_weroniki
-      - pokoj_krystiana
     action: light.turn_off
+    target:
+      floor_id:
+      - pietro
+      - parter
   mode: single
 - id: '1698314468512'
   alias: Sunset
@@ -97,13 +86,12 @@
   - condition: sun
     after: sunset
   actions:
-  - action: light.turn_on
+  - action: automation.trigger
     metadata: {}
-    data: {}
     target:
-      entity_id:
-      - light.salon_l
-      - light.salon_r
+      entity_id: automation.sunset
+    data:
+      skip_condition: true
   mode: single
 - id: '1721715583748'
   alias: Włącznik Salon
@@ -152,8 +140,9 @@
       sequence:
       - action: homeassistant.turn_{{ trigger.to_state.state }}
         target:
-          entity_id: '{{ salon_entities | reject(''eq'', trigger.entity_id) | list
-            }}'
+          entity_id: '{{ salon_entities }}'
+          exclude:
+            entity_id: '{{ trigger.entity_id }}'
       alias: Salon
     - conditions:
       - condition: trigger
@@ -163,8 +152,9 @@
       sequence:
       - action: homeassistant.turn_{{ trigger.to_state.state }}
         target:
-          entity_id: '{{ taras_entities | reject(''eq'', trigger.entity_id) | list
-            }}'
+          entity_id: '{{ taras_entities }}'
+          exclude:
+            entity_id: '{{ trigger.entity_id }}'
       alias: Taras
     - conditions:
       - condition: trigger
@@ -176,8 +166,9 @@
       sequence:
       - action: homeassistant.turn_{{ trigger.to_state.state }}
         target:
-          entity_id: '{{ ogrod_entities | reject(''eq'', trigger.entity_id) | list
-            }}'
+          entity_id: '{{ ogrod_entities }}'
+          exclude:
+            entity_id: '{{ trigger.entity_id }}'
       alias: Ogród
   variables:
     salon_entities:
@@ -264,8 +255,9 @@
       sequence:
       - action: homeassistant.turn_{{ trigger.to_state.state }}
         target:
-          entity_id: '{{ weronika_led_entities | reject(''eq'', trigger.entity_id)
-            | list }}'
+          entity_id: '{{ weronika_led_entities }}'
+          exclude:
+            entity_id: '{{ trigger.entity_id }}'
       alias: LED
     - conditions:
       - condition: trigger
@@ -276,8 +268,9 @@
       sequence:
       - action: homeassistant.turn_{{ trigger.to_state.state }}
         target:
-          entity_id: '{{ weronika_lampka_entities | reject(''eq'', trigger.entity_id)
-            | list }}'
+          entity_id: '{{ weronika_lampka_entities }}'
+          exclude:
+            entity_id: '{{ trigger.entity_id }}'
       alias: Lampka
   variables:
     weronika_led_entities:
