@@ -22,6 +22,10 @@ This document contains **all current values** from the config and explanatory co
     "max_target_temp": 30,
     "home_zone": "zone.home",
     "quiet_mode_hysteresis": 1,
+    "ac_heat_on_delta": 0.7,
+    "ac_heat_on_delta_boost": 1.0,
+    "ac_heat_off_delta": 0,
+    "radiator_preheat_minutes": 30,
     "radiator_heating_offset": 2,
     "ac_delay_thresholds": [
       { "deficit": 1.0,  "delay_minutes": 0  },
@@ -182,6 +186,10 @@ This document contains **all current values** from the config and explanatory co
 | `home_zone` | `zone.home` | Used. Occupancy source (`zone.home` count). |
 | `quiet_mode_hysteresis` | `1` | Used. Quiet mode turns on when `abs(current - target) <= hysteresis`. |
 | `radiator_heating_offset` | `2` | Currently unused by `hvac_control_flow.json`. Keep for future tuning or remove. |
+| `ac_heat_on_delta` | `0.7` | Used. Winter AC heating starts when `target - current >= value`; smaller deficits are left to radiators. |
+| `ac_heat_on_delta_boost` | `1.0` | Used. Winter AC start deficit when the target is above `base_temp_comfort` (morning boost). |
+| `ac_heat_off_delta` | `0` | Used. Latched winter AC heating stops when `current >= target + value`. |
+| `radiator_preheat_minutes` | `30` | Used. Winter radiators get an upcoming higher target this many minutes early; `0` disables. |
 | `ac_delay_thresholds` | `[1.0→0, 0.5→10, 0.25→30]` | Used. Delay for AC cooling start based on temp deficit (`current - target`). |
 
 ### Optional global keys supported by flow (not present in current JSON)

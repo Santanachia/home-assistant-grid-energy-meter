@@ -59,7 +59,7 @@ Current setup:
 | Wyzwalacz | Encje / wzorzec |
 |---|---|
 | **Every 15 min** (cron `0 */15 * * * *`) | – |
-| **Temperature Triggers** | `input_select.ogrzewanie_.*`, `input_number.temp_.*`, `calendar.krystianbielecki16_gmail_com`, `calendar.santanachia_gmail_com`, `calendar.swieta_w_polsce` |
+| **Temperature Triggers** | `input_select.ogrzewanie_.*`, `input_number.temp_.*` |
 | **Po załadowaniu konfiguracji** | wyzwalane przez sekcję konfiguracyjną |
 
 ### Przepływ
@@ -82,7 +82,7 @@ Odczytywane z HA (z fallbackami):
 
 ### Warunki globalne
 - `homeOccupancy` – liczba osób w strefie `zone.home`
-- `isWeekend` – sobota/niedziela LUB święto wg `calendar.swieta_w_polsce`
+- `isWeekend` – sobota/niedziela (święta nie są uwzględniane)
 - `krystianChory` – `input_boolean.krystian_chory === 'on'`
 - `weronikaChora` – `input_boolean.weronika_chora === 'on'`
 - `goscie` – `input_boolean.goscie === 'on'`
@@ -288,11 +288,6 @@ Dodatkowy **próg kalendarowy** (do celów informacyjnych):
 - `input_boolean.krystian_chory` – tryb chorego dla Krystiana
 - `input_boolean.goscie` – tryb gości
 
-### Kalendarze
-- `calendar.swieta_w_polsce` – wykrywanie świąt
-- `calendar.krystianbielecki16_gmail_com` – kalendarz Krystiana (eventy = szkoła/wyjścia)
-- `calendar.santanachia_gmail_com` – kalendarz gabinetu (spotkania)
-
 ### Zmienne (var)
 - `var.target_temp_<room>` – docelowa temperatura pokoju (zapis z Sekcji 1, odczyt w Sekcji 2)
 
@@ -379,7 +374,6 @@ Pokoje sprawdzane: `gabinet`, `weroniki`, `krystiana`, `sypialnia`, `salon`, `la
   - Mode is "Eco"
   - In "Auto" mode AND:
     - Nobody home OR
-    - Calendar event active OR
     - During school hours (7:15-17:00) on workdays (if not sick)
 - **Comfort+1 (23°C)** when:
 
@@ -445,8 +439,7 @@ Similar to Krystian's room but with her specific conditions:
   - Mode is "Comfort"
   - In "Auto" mode AND:
     - Guests present between 7:50-20:30 OR
-    - Work hours (7:50-15:30) on workdays with someone home OR
-    - Calendar meeting scheduled and someone is home
+    - Work hours (7:50-15:30) on workdays with someone home
 - **Medium (20°C)** when:
 
   - Guests present outside 7:50-20:30

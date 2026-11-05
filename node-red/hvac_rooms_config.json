@@ -13,6 +13,10 @@
     "max_target_temp": 30,
     "home_zone": "zone.home",
     "quiet_mode_hysteresis": 1,
+    "ac_heat_on_delta": 0.7,
+    "ac_heat_on_delta_boost": 1.0,
+    "ac_heat_off_delta": 0,
+    "radiator_preheat_minutes": 30,
     "radiator_heating_offset": 2,
     "ac_delay_thresholds": [
       { "deficit": 1.0,  "delay_minutes": 0  },

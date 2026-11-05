@@ -28,11 +28,15 @@ Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. 
 - `winter_threshold` (currently/default `15`) and `summer_threshold` (currently/default `22`) determine the operational season in Auto
 - `min_target_temp` (default `8`)
 - `max_target_temp` (default `30`)
+- `ac_heat_on_delta` (currently/default `0.7`) - winter AC heating starts when `target - current` reaches this deficit
+- `ac_heat_on_delta_boost` (currently/default `1.0`) - start deficit used instead when the target is above `base_temp_comfort` (morning `comfort + 1` boost)
+- `ac_heat_off_delta` (currently/default `0`) - latched winter AC heating stops when `current >= target + ac_heat_off_delta`
+- `radiator_preheat_minutes` (currently `30`, default `0`) - winter radiators receive an upcoming higher target this many minutes early
 
 ### Shared condition flags (used in room rules)
 
 - `homeOccupancy` = `zone.home`
-- `isFreeDay` = weekend (`Sat/Sun`) OR `calendar.swieta_w_polsce == on`
+- `isFreeDay` = weekend (`Sat/Sun`); public holidays are not detected
 - `krystianChory` = `input_boolean.krystian_chory == on`
 - `weronikaChora` = `input_boolean.weronika_chora == on`
 - `goscie` = `input_boolean.goscie == on`
@@ -83,7 +87,6 @@ Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. 
 
 ### Auto mode
 - `low` when nobody is home
-- `low` when `calendar.krystianbielecki16_gmail_com == on`
 - `low` during school hours
 - `comfort + 1` during morning prep
 - `comfort` on work-day evening `15:30-21:30`
@@ -143,17 +146,12 @@ Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. 
 
 ## 5) Gabinet (`input_select.ogrzewanie_gabinet`)
 
-### Derived conditions
-- Calendar event: `calendar.santanachia_gmail_com == on`
-- Meeting window: calendar active, someone home, and current time between calendar `start_time` and `23:59`
-
 ### Comfort mode
 - Always `comfort`
 
 ### Auto mode
 - `comfort` for guests in `07:50-19:30`
 - `comfort` during work hours (`07:50-15:30`) on work days when someone is home
-- `comfort` during meeting window
 - `mid` for guests outside `07:50-19:30`
 - Otherwise `low`
 
@@ -193,16 +191,16 @@ All temperature and mode triggers enter `Resolve Operational Season` on the same
 
 Both manual and automatic `transition` stop temperature and mode processing: **no HA writes, no forced OFF, and no quiet-switch changes**. Existing device modes, setpoints, quiet states, and HA target variables are left as-is; an already running device is not stopped by this flow.
 
-On initialization/config load or a per-room season change (including transition or invalid helper state), the resolver clears `ac_cooling_active_<room>`, invalidates that room's `hvac_target_cache`, records `ac_cooling_reset_epoch_<room>`, and emits an internal `acCoolRequest* = false` reset through `Persist AC Request State (by room)`. These resets run even when Auto HVAC is off and are not HA service calls. Transition/invalid states produce no temperature or mode output.
+On initialization/config load or a per-room season change (including transition or invalid helper state), the resolver clears `ac_cooling_active_<room>` and `ac_heating_active_<room>`, invalidates that room's `hvac_target_cache`, records `ac_cooling_reset_epoch_<room>`, and emits an internal `acCoolRequest* = false` reset through `Persist AC Request State (by room)`. These resets run even when Auto HVAC is off and are not HA service calls. Transition/invalid states produce no temperature or mode output.
 
 ### Four seasonal groups and shared execution
 
 Both season switches have only `summer` and `winter` outputs. Policies are grouped on the same tab:
 
-Canvas layout: configuration is topmost, temperature groups are above mode groups, and triggers and the resolver stay on the left. The delay executor sits outside the summer group beside its room policies (only the summer branch is wired to it); internal request persistence occupies separate upper-right rows, and shared mode writers and the final filter sit to the right of both seasonal branches. This layout-only update changes no behavior or connections.
+Canvas layout: configuration is topmost, temperature groups are above mode groups, and triggers and the resolver stay on the left. The delay executor sits outside the summer group beside its room policies (only the summer branch is wired to it); internal request persistence sits on the right at the resolver's row so the season-reset wire runs through the free corridor between the temperature and mode rows, and shared mode writers and the final filter sit to the right of both seasonal branches. This layout-only update changes no behavior or connections.
 
 - **SUMMER - TEMPERATURE**: `Calculate Summer Target` uses the configured global cooling target (currently `25°C`, default `24°C`). `Prepare Target Updates` writes only AC setpoints and the room's `var.target_temp_*` for rooms with AC; radiator setpoints are untouched. Radiator-only rooms bypass target writes but still proceed to mode evaluation.
-- **WINTER - TEMPERATURE**: `Calculate Winter Target` preserves the room rules above; `Prepare Target Updates` updates room target variables and configured radiator/AC setpoints.
+- **WINTER - TEMPERATURE**: `Calculate Winter Target` preserves the room rules above; `Prepare Target Updates` updates room target variables and configured radiator/AC setpoints. With `radiator_preheat_minutes > 0`, the calculator also evaluates the room rules that many minutes ahead; if that upcoming target is higher, only radiators receive it early (`radiator_target_temp`), while AC setpoints, `var.target_temp_*`, and mode decisions keep the current target. Targets are recalculated every 15 minutes, so with `30` pre-heat starts 15-30 minutes before the scheduled change.
 - **SUMMER - MODE**: `Calculate Summer AC Action` -> `AC Decision Ready?` -> `AC Room Route (Summer)` and room rules when needed -> shared `Apply AC Delay Thresholds` -> `Set AC HVAC Mode and Quiet`. Independently, `Summer Radiator Off` -> `Set Radiator HVAC Mode`, including radiator-only rooms and respecting `supports_off`.
 - **WINTER - MODE**: `Calculate Winter AC Action` -> shared `Set AC HVAC Mode and Quiet` retains AC heating boost; `Winter Radiator Heat` -> shared `Set Radiator HVAC Mode` keeps radiators in heat mode.
 
@@ -223,9 +221,12 @@ Canvas layout: configuration is topmost, temperature groups are above mode group
 - No action decision or device commands; devices are left as-is.
 
 ### Winter season
-- `heat` when:
-	- `current_temp < target_temp`
-	- and (`someoneHome` OR sick override applies for personal rooms/salon)
+- AC heating is allowed only when someone is home OR a sick override applies for personal rooms/salon; otherwise `off` and the heating latch is cleared
+- Anti-short-cycling hysteresis uses a per-room latch in flow context: `ac_heating_active_<room>`
+	- Start `heat` when `target_temp - current_temp >= ac_heat_on_delta` (default `0.7°C`)
+	- When `target_temp > base_temp_comfort` (morning `comfort + 1` boost), the start deficit is `ac_heat_on_delta_boost` (default `1.0°C`)
+	- While latched, keep `heat` until `current_temp >= target_temp + ac_heat_off_delta` (default `0`)
+- Smaller deficits are left to the radiators; `current_temp` stays the room average `sensor.avg_temp_<room>` (AC + radiator readings)
 - Otherwise `off`
 
 ### Summer season
@@ -302,6 +303,7 @@ Output contract of `Apply AC Delay Thresholds` (2 outputs):
 
 ### Temperature writes (`Prepare Target Updates`)
 - `climate.set_temperature` and `var.set` writes skip missing/`unavailable`/`unknown` entities
+- In winter, `grzejnik_*` entities are written with `radiator_target_temp` (pre-heat target) when present; all other entities and `var.target_temp_*` use `target_temp`
 - Writes are emitted only for an invalid current numeric value or a difference greater than `0.1°C`; climate calls use `Call HA Service (Temp)` and variable writes use `Update var.target_temp_*`
 
 ---
@@ -323,9 +325,7 @@ Every route below enters `Resolve Operational Season`; none bypasses the shared 
 `Temperature Triggers` -> `Route Temperature Trigger Scope` -> shared resolver, with `section: temperature`:
 
 - `input_select.ogrzewanie_.*` -> the matching configured room; `krystian` normalizes to `krystiana`, `weronika` to `weroniki` (other current matches: `salon`, `sypialnia`, `gabinet`).
-- `calendar.krystianbielecki16_gmail_com` -> `krystiana`.
-- `calendar.santanachia_gmail_com` -> `gabinet`.
-- `calendar.swieta_w_polsce` -> all configured rooms.
+- The flow does not read or subscribe to any `calendar.*` entities.
 - Unmatched selections/events are ignored.
 
 ### Scoped mode triggers
