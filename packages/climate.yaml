@@ -213,30 +213,38 @@ template:
         unit_of_measurement: "°C"
         device_class: temperature
         state: >-
-          {% set ns = namespace(entities=[]) %}
+          {% set ns = namespace(temps=[]) %}
+          {% set weather_temp = state_attr('weather.zaciszna', 'temperature') | float(default=none) %}
           {% for s in states.sensor %}
             {% if s.entity_id is search('_temperature$') and area_id(s.entity_id) == 'garden' %}
-              {% set ns.entities = ns.entities + [s.entity_id] %}
+              {% set t = s.state | float(default=none) %}
+              {% if t is number %}
+                {% if s.entity_id == 'sensor.termometr_temperature' and weather_temp is number and (t - weather_temp) | abs > 5 %}
+                  {% set t = weather_temp %}
+                {% endif %}
+                {% set ns.temps = ns.temps + [t] %}
+              {% endif %}
             {% endif %}
           {% endfor %}
-          {% set entities = ns.entities %}
-          {% set temps = entities | map('states') | map('float', default=none) | select('number') | list %}
-          {% set fallback = state_attr('weather.zaciszna', 'temperature') %}
-          {{ (temps | sum / temps | length) | round(1) if temps | length > 0 else fallback }}
+          {{ (ns.temps | sum / ns.temps | length) | round(1) if ns.temps | length > 0 else weather_temp }}
         attributes:
           devices_temps: >-
-            {% set ns = namespace(entities=[], items=[]) %}
+            {% set ns = namespace(items=[]) %}
+            {% set weather_temp = state_attr('weather.zaciszna', 'temperature') | float(default=none) %}
             {% for s in states.sensor %}
               {% if s.entity_id is search('_temperature$') and area_id(s.entity_id) == 'garden' %}
-                {% set ns.entities = ns.entities + [s.entity_id] %}
+                {% set t = s.state | float(default=none) %}
+                {% if t is number %}
+                  {% set label = state_attr(s.entity_id, 'friendly_name') or s.entity_id %}
+                  {% if s.entity_id == 'sensor.termometr_temperature' and weather_temp is number and (t - weather_temp) | abs > 5 %}
+                    {% set t = weather_temp %}
+                    {% set label = label ~ ' (weather.zaciszna)' %}
+                  {% endif %}
+                  {% set ns.items = ns.items + [label ~ ': ' ~ (t | round(1)) ~ '°C'] %}
+                {% endif %}
               {% endif %}
             {% endfor %}
-            {% set entities = ns.entities %}
-            {% for e in entities %}
-              {% set t = states(e) | float(default=none) %}
-              {% if t is number %}
-                {% set label = state_attr(e, 'friendly_name') or e %}
-                {% set ns.items = ns.items + [label ~ ': ' ~ (t | round(1)) ~ '°C'] %}
-              {% endif %}
-            {% endfor %}
+            {% if not ns.items and weather_temp is number %}
+              {% set ns.items = ['weather.zaciszna: ' ~ (weather_temp | round(1)) ~ '°C'] %}
+            {% endif %}
             {{ ns.items }}

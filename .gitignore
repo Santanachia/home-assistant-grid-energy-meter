@@ -1,5 +1,9 @@
 secrets.yaml
 known_devices.yaml
+MCPToken.txt
+
+tests/
+
 *.db
 *.db.bak
 *.db-*

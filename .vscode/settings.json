@@ -3,7 +3,6 @@
         "*.yaml": "home-assistant"
     },
     "sqltools.connections": [
-
       {
         "mysqlOptions": {
           "authProtocol": "default",
@@ -18,6 +17,21 @@
         "group": "prv",
         "database": "homeassistant",
         "username": "homeassistant",
+      },
+      {
+        "mysqlOptions": {
+          "authProtocol": "default",
+          "enableSsl": "Disabled"
+        },
+        "ssh": "Disabled",
+        "previewLimit": 50,
+        "server": "homeassistant",
+        "port": 3306,
+        "driver": "MariaDB",
+        "name": "HomeAssistant ReadOnly",
+        "group": "prv",
+        "database": "homeassistant",
+        "username": "copilot_ro",
       }
     ],
     "sqltools.autoConnectTo": ""

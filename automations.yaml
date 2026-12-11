@@ -21,6 +21,8 @@
       exclude:
         entity_id:
         - light.podjazd
+        - light.p1s_chamber_light
+        - light.h705e
   mode: single
 - id: '1695851963358'
   alias: Sunrise
@@ -35,6 +37,11 @@
       floor_id:
       - pietro
       - parter
+      exclude:
+        entity_id:
+        - light.p1s_chamber_light
+        - light.lampka_karoliny
+        - light.lampka_marcina
   mode: single
 - id: '1698314468512'
   alias: Sunset
@@ -57,6 +64,16 @@
       entity_id:
       - light.lampy_salon
       - light.podjazd
+  - delay:
+      hours: 0
+      minutes: 0
+      seconds: 2
+      milliseconds: 0
+  - action: light.turn_on
+    metadata: {}
+    target:
+      entity_id: light.h705e
+    data: {}
   mode: single
 - id: '1700609965129'
   alias: Guest device tracker
@@ -198,7 +215,8 @@
       next_main: '{{ ''off'' if background_on and main_on else ''on'' }}'
   - if:
     - condition: template
-      value_template: '{{ not is_state(krystian_gorne_entities, ''on'') }}'
+      value_template: '{{ expand(krystian_gorne_entities) | selectattr(''state'',
+        ''ne'', ''on'') | list | count > 0 }}'
     then:
     - action: homeassistant.turn_on
       target:
@@ -217,11 +235,11 @@
         entity_id: '{{ krystian_background_light if next_background == ''off'' else
           krystian_main_light }}'
   variables:
-    krystian_background_light: light.pokoj_krystiana_gorne_krystiana_background_light
-    krystian_main_light: light.pokoj_krystiana_gorne_krystiana_main_light
+    krystian_background_light: light.pokoj_krystiana_krystiana_gorne_ambient_ring
+    krystian_main_light: light.pokoj_krystiana_krystiana_gorne_main_center
     krystian_gorne_entities:
     - switch.wlacznik_krystiana_gorne
-    - light.pokoj_krystiana_gorne_krystiana
+    - light.pokoj_krystiana_krystiana_gorne
     - light.gorne_krystiana
 - id: '1721716314745'
   alias: Włącznik Weroniki
@@ -348,14 +366,15 @@
       message: Backup is outdated
     action: notify.notify
 - id: '1755681335078'
-  alias: Lampka Marcina - button
-  description: ''
+  alias: Lampka Marcina
   triggers:
-  - device_id: 0f38cb3fd15965ebf580e6184de89ec0
+  - trigger: device
+    device_id: 0f38cb3fd15965ebf580e6184de89ec0
     domain: zha
     type: remote_button_short_press
     subtype: button_1
-    trigger: device
+  - trigger: tag
+    tag_id: c123115f-00b7-4749-b37a-a211ab18bafb
   conditions: []
   actions:
   - action: light.toggle
@@ -368,8 +387,8 @@
   alias: Lampka Karoliny
   description: ''
   triggers:
-  - device_id: 41e0c8817e53e405519f2cbcca9d3d37
-    domain: zha
+  - domain: zha
+    device_id: 41e0c8817e53e405519f2cbcca9d3d37
     type: remote_button_short_press
     subtype: button
     id: button_press
@@ -542,22 +561,6 @@
       - light.lampka_karoliny
       - light.tarasowe
       - light.lampy_salon_2
-- id: '1765526903274'
-  alias: Tag Lampka Marcina is scanned
-  description: ''
-  triggers:
-  - trigger: tag
-    tag_id: c123115f-00b7-4749-b37a-a211ab18bafb
-  conditions: []
-  actions:
-  - action: light.toggle
-    metadata: {}
-    target:
-      entity_id: light.lampka_marcina
-    data:
-      transition: 3
-      brightness_pct: 50
-  mode: single
 - id: '1774467454897'
   alias: Tag Sypialnia is scanned
   description: ''
@@ -667,14 +670,6 @@
     input:
       remote: fe7f9576e33aaf0af2bfe35bc5bc079b
       light_entity: light.led_weroniki
-- id: '1791977809912'
-  alias: IKEA BILRESA Dual Button – Dimmable Light (ZHA)
-  description: ''
-  use_blueprint:
-    path: R00S/bilresa_2button_zha_light.yaml
-    input:
-      remote: 6ed91b8f7be6e53c20ebed8dbe67e3ae
-      light_entity: light.led_sypialnia
 - id: '1792952914677'
   alias: Krystiana Górne
   description: ''
@@ -684,7 +679,6 @@
       linked_entities:
       - switch.wlacznik_krystiana_gorne
       - light.gorne_krystiana
-      - light.pokoj_krystiana_gorne_krystiana
 - id: '1792997705972'
   alias: Krystiana lampka
   description: ''
@@ -694,21 +688,383 @@
       linked_entities:
       - switch.wlacznik_krystiana_lampka
       - light.lampka_krystiana
-- id: '1793610828017'
-  alias: Auto TV turn off
+- id: '1794396017669'
+  alias: Toggle Cloclify
   description: ''
   triggers:
-  - trigger: media_player.started_playing
+  - trigger: zone.left
+    id: leave_work
     target:
-      entity_id: media_player.sony_kd_65xh9096
+      entity_id: person.marcin
+    options:
+      behavior: each
+      for:
+        hours: 0
+        minutes: 5
+        seconds: 0
+      zone: zone.work
+  - trigger: zone.left
+    id: leave_work
+    target:
+      entity_id: person.marcin
+    options:
+      behavior: each
+      for:
+        hours: 0
+        minutes: 5
+        seconds: 0
+      zone: zone.home
+  - trigger: zone.entered
+    id: enter_work
+    target:
+      entity_id: person.marcin
+    options:
+      behavior: each
+      for:
+        hours: 0
+        minutes: 5
+        seconds: 0
+      zone: zone.work
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: enter_work
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          device_id: 674cbcec69762c449bac3ef58c4949f8
+      alias: Start Clockify timer
+    - conditions:
+      - condition: trigger
+        id: leave_work
+      sequence:
+      - action: switch.turn_off
+        metadata: {}
+        data: {}
+        target:
+          device_id: 674cbcec69762c449bac3ef58c4949f8
+      alias: Stop Clockify timer
+  mode: single
+- id: '1796134052888'
+  alias: Krystiana Kwiatek
+  description: ''
+  triggers:
+  - trigger: zone.entered
+    target:
+      entity_id: person.krystian
     options:
       behavior: each
       for: 00:00:00
-  conditions: []
+      zone: zone.home
+  - trigger: humidity.crossed_threshold
+    target:
+      entity_id: sensor.czujnik_wilgoci_2_humidity
+    options:
+      threshold:
+        type: below
+        value:
+          active_choice: number
+          number: 50
+  conditions:
+  - condition: humidity.is_value
+    target:
+      entity_id: sensor.czujnik_wilgoci_2_humidity
+    options:
+      threshold:
+        type: outside
+        value_min:
+          active_choice: number
+          number: 50
+        value_max:
+          active_choice: number
+          number: 70
   actions:
-  - action: media_player.turn_off
+  - action: notify.send_message
     metadata: {}
     target:
-      entity_id: media_player.sony_kd_65xh9096
-    data: {}
+      entity_id: notify.waha_krystian_bielecki
+    data:
+      message: Podlej kwiatka
   mode: single
+- id: '1796288908348'
+  alias: Telefon Krystiana – wyciszenie wg strefy
+  description: Wycisza telefon w szkole, przywraca dzwonek po powrocie do domu (Zaciszna).
+  triggers:
+  - trigger: zone
+    entity_id: person.krystian
+    zone: zone.szkola
+    event: enter
+    id: szkola
+  - trigger: zone
+    entity_id: person.krystian
+    zone: zone.home
+    event: enter
+    id: dom
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: szkola
+      sequence:
+      - action: notify.mobile_app_sm_a505fn
+        data:
+          message: command_ringer_mode
+          data:
+            command: silent
+    - conditions:
+      - condition: trigger
+        id: dom
+      sequence:
+      - action: notify.mobile_app_sm_a505fn
+        data:
+          message: command_ringer_mode
+          data:
+            command: normal
+  mode: single
+- id: '1796561296160'
+  alias: Bilresa biały
+  description: ''
+  use_blueprint:
+    path: dermdaly/bilresa_light_control.yaml
+    input:
+      button_1_event: event.bilresa_dual_button_button_1
+      button_2_event: event.bilresa_dual_button_button_2
+      target_light:
+        area_id: bedroom
+        exclude:
+          entity_id:
+          - light.yeelight_bslamp1_nightlight
+- id: gabinet_automatyczne_oswietlenie
+  alias: Gabinet - automatyczne oświetlenie
+  description: Włącza lampkę Karoliny poniżej 20 lx i lampkę Marcina poniżej 17 lx
+    na 50% po wykryciu ruchu. Wyłącza je odpowiednio powyżej 25 lx i 20 lx albo po
+    15 minutach bez ruchu.
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.gabinet_czujnik_ruchu_gabinet_occupancy
+    to: 'on'
+  - trigger: state
+    entity_id: binary_sensor.gabinet_czujnik_ruchu_gabinet_occupancy
+    to: 'off'
+    for:
+      minutes: 15
+  - trigger: state
+    entity_id: sensor.gabinet_czujnik_ruchu_gabinet_illuminance
+  - trigger: zone
+    entity_id:
+    - person.karolina
+    - person.marcin
+    zone: zone.home
+    event: enter
+  - trigger: zone
+    entity_id:
+    - person.karolina
+    - person.marcin
+    zone: zone.home
+    event: leave
+  actions:
+  - alias: Lampka Karoliny
+    choose:
+    - alias: Włącz lampkę Karoliny
+      conditions:
+      - condition: state
+        entity_id: binary_sensor.gabinet_czujnik_ruchu_gabinet_occupancy
+        state: 'on'
+      - condition: numeric_state
+        entity_id: sensor.gabinet_czujnik_ruchu_gabinet_illuminance
+        below: 20
+      - condition: zone
+        entity_id: person.karolina
+        zone: zone.home
+      - condition: state
+        entity_id: light.lampka_karoliny
+        state: 'off'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.lampka_karoliny
+        data:
+          brightness_pct: 50
+          transition: 2
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 3
+          milliseconds: 0
+      - action: light.turn_on
+        target:
+          entity_id: light.lampka_karoliny
+        data:
+          brightness_pct: 50
+          transition: 2
+    - alias: Wyłącz lampkę Karoliny
+      conditions:
+      - condition: or
+        conditions:
+        - condition: not
+          conditions:
+          - condition: zone
+            entity_id: person.karolina
+            zone: zone.home
+        - condition: state
+          entity_id: binary_sensor.gabinet_czujnik_ruchu_gabinet_occupancy
+          state: 'off'
+        - condition: numeric_state
+          entity_id: sensor.gabinet_czujnik_ruchu_gabinet_illuminance
+          above: 25
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id: light.lampka_karoliny
+        data:
+          transition: 2
+  - alias: Lampka Marcina
+    choose:
+    - alias: Włącz lampkę Marcina
+      conditions:
+      - condition: state
+        entity_id: binary_sensor.gabinet_czujnik_ruchu_gabinet_occupancy
+        state: 'on'
+      - condition: numeric_state
+        entity_id: sensor.gabinet_czujnik_ruchu_gabinet_illuminance
+        below: 17
+      - condition: zone
+        entity_id: person.marcin
+        zone: zone.home
+      - condition: state
+        entity_id: light.lampka_marcina
+        state: 'off'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.lampka_marcina
+        data:
+          brightness_pct: 50
+          transition: 2
+    - alias: Wyłącz lampkę Marcina
+      conditions:
+      - condition: or
+        conditions:
+        - condition: not
+          conditions:
+          - condition: zone
+            entity_id: person.marcin
+            zone: zone.home
+        - condition: state
+          entity_id: binary_sensor.gabinet_czujnik_ruchu_gabinet_occupancy
+          state: 'off'
+        - condition: numeric_state
+          entity_id: sensor.gabinet_czujnik_ruchu_gabinet_illuminance
+          above: 20
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id: light.lampka_marcina
+        data:
+          transition: 2
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 10
+          milliseconds: 0
+      - action: light.turn_off
+        target:
+          entity_id: light.lampka_marcina
+        data:
+          transition: 2
+  mode: single
+- id: '1796906844108'
+  alias: P1S chamber light control
+  description: Włącza światło podczas timelapse i wyłącza je po jego zakończeniu,
+    gdy nikogo nie ma w domu.
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.p1s_recording_timelapse
+    from:
+    - 'on'
+    id: timelapse_stopped
+  - trigger: state
+    entity_id:
+    - binary_sensor.p1s_recording_timelapse
+    to:
+    - 'on'
+    id: timelapse_started
+  - trigger: light.turned_off
+    target:
+      entity_id: light.p1s_chamber_light
+    options:
+      behavior: each
+      for: 00:00:00
+  actions:
+  - choose:
+    - alias: Włącz lub przywróć światło podczas timelapse
+      conditions:
+      - condition: state
+        entity_id: binary_sensor.p1s_recording_timelapse
+        state: 'on'
+      - condition: light.is_off
+        target:
+          entity_id: light.p1s_chamber_light
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.p1s_chamber_light
+    - alias: Wyłącz światło po timelapse przy pustym domu
+      conditions:
+      - condition: state
+        entity_id: binary_sensor.p1s_recording_timelapse
+        state: 'off'
+      - condition: state
+        entity_id: zone.home
+        state: '0'
+      - condition: light.is_on
+        target:
+          entity_id: light.p1s_chamber_light
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id: light.p1s_chamber_light
+  mode: single
+- id: '1796912140517'
+  alias: Oświetlenie zależne od zmierzchu
+  description: Obniża jasność światła od złotej godziny wraz z pogłębianiem się nocy
+  triggers:
+  - trigger: sun.golden_hour_started
+    options:
+      period: evening
+    id: golden_hour
+  - trigger: sun.blue_hour_started
+    options:
+      period: evening
+    id: blue_hour
+  - trigger: sun.dusk
+    options:
+      type: nautical
+    id: nautical_dusk
+  - trigger: sun.dusk
+    options:
+      type: astronomical
+    id: astronomical_dusk
+  - trigger: homeassistant
+    event: start
+    id: startup
+  conditions:
+  - condition: template
+    value_template: "{% set elevation = state_attr('sun.sun', 'elevation') | float(999)
+      %} {{\n  trigger.id != 'startup'\n  or (\n    state_attr('sun.sun', 'rising')
+      == false\n    and elevation <= 6\n  )\n}}\n"
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.h705e
+    data:
+      brightness_pct: "{% set elevation = state_attr('sun.sun', 'elevation') | float(0)
+        %} {% if elevation <= -18 %}\n  25\n{% elif elevation <= -12 %}\n  50\n{%
+        elif elevation <= -4 %}\n  75\n{% else %}\n  100\n{% endif %}\n"
+      transition: 60
+  mode: restart
