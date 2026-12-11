@@ -1,0 +1,169 @@
+blueprint:
+  name: Bilresa 2-button light controller (brightness + warmth)
+  description: 'Control a light/group with an IKEA Bilresa 2-button switch.
+
+    - Button 1 single press → brightness up - Button 2 single press → brightness down
+    - Button 1 long press → full brightness - Button 2 long press → off - Button 1
+    double press → warmer - Button 2 double press → cooler
+
+    '
+  author: Dermot Daly
+  source_url: https://raw.githubusercontent.com/dermdaly/bilresa-2-button-automation/refs/heads/main/bilresa_light_control.yaml
+  domain: automation
+  input:
+    button_1_event:
+      name: Button 1 event entity
+      selector:
+        entity:
+          domain: event
+    button_2_event:
+      name: Button 2 event entity
+      selector:
+        entity:
+          domain: event
+    target_light:
+      name: Target light/group
+      selector:
+        target:
+          entity:
+            domain: light
+    brightness_step:
+      name: Brightness step %
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+    warmth_step:
+      name: Warmth step %
+      default: 15
+      selector:
+        number:
+          min: 1
+          max: 50
+          step: 1
+mode: restart
+variables:
+  target: !input target_light
+  brightness_step: !input brightness_step
+  warmth_step: !input warmth_step
+  target_entity_ids: >
+    {% set ns = namespace(entities=[], excluded=[]) %}
+    {% set values = target.entity_id | default([], true) %}
+    {% set ns.entities = ns.entities + ([values] if values is string else values) %}
+    {% for value in ([target.device_id] if target.device_id is defined and target.device_id is string else target.device_id | default([], true)) %}
+      {% set ns.entities = ns.entities + device_entities(value) %}
+    {% endfor %}
+    {% for value in ([target.area_id] if target.area_id is defined and target.area_id is string else target.area_id | default([], true)) %}
+      {% set ns.entities = ns.entities + area_entities(value) %}
+    {% endfor %}
+    {% for value in ([target.floor_id] if target.floor_id is defined and target.floor_id is string else target.floor_id | default([], true)) %}
+      {% set ns.entities = ns.entities + floor_entities(value) %}
+    {% endfor %}
+    {% for value in ([target.label_id] if target.label_id is defined and target.label_id is string else target.label_id | default([], true)) %}
+      {% set ns.entities = ns.entities + label_entities(value) %}
+    {% endfor %}
+    {% set exclude = target.exclude | default({}, true) %}
+    {% set values = exclude.entity_id | default([], true) %}
+    {% set ns.excluded = ns.excluded + ([values] if values is string else values) %}
+    {% for value in ([exclude.device_id] if exclude.device_id is defined and exclude.device_id is string else exclude.device_id | default([], true)) %}
+      {% set ns.excluded = ns.excluded + device_entities(value) %}
+    {% endfor %}
+    {% for value in ([exclude.area_id] if exclude.area_id is defined and exclude.area_id is string else exclude.area_id | default([], true)) %}
+      {% set ns.excluded = ns.excluded + area_entities(value) %}
+    {% endfor %}
+    {% for value in ([exclude.floor_id] if exclude.floor_id is defined and exclude.floor_id is string else exclude.floor_id | default([], true)) %}
+      {% set ns.excluded = ns.excluded + floor_entities(value) %}
+    {% endfor %}
+    {% for value in ([exclude.label_id] if exclude.label_id is defined and exclude.label_id is string else exclude.label_id | default([], true)) %}
+      {% set ns.excluded = ns.excluded + label_entities(value) %}
+    {% endfor %}
+    {{ ns.entities | select('match', '^light\.') | reject('in', ns.excluded) | unique | list }}
+  entity_id: "{{ target_entity_ids | first | default(none) }}"
+  current: "{{ state_attr(entity_id, 'color_temp_kelvin') | int(3000) }}"
+  min_k: "{{ state_attr(entity_id, 'min_color_temp_kelvin') | int(2000) }}"
+  max_k: "{{ state_attr(entity_id, 'max_color_temp_kelvin') | int(6500) }}"
+  range: '{{ max_k - min_k }}'
+  step_k: '{{ (range * warmth_step / 100) | int }}'
+triggers:
+- trigger: state
+  entity_id: !input button_1_event
+  id: b1
+- trigger: state
+  entity_id: !input button_2_event
+  id: b2
+actions:
+- choose:
+  - conditions:
+    - condition: trigger
+      id: b1
+    - condition: state
+      entity_id: !input button_1_event
+      attribute: event_type
+      state: multi_press_1
+    sequence:
+    - action: light.turn_on
+      target: !input target_light
+      data:
+        brightness_step_pct: '{{ brightness_step }}'
+  - conditions:
+    - condition: trigger
+      id: b1
+    - condition: state
+      entity_id: !input button_1_event
+      attribute: event_type
+      state: long_press
+    sequence:
+    - action: light.turn_on
+      target: !input target_light
+      data:
+        brightness_pct: 100
+  - conditions:
+    - condition: trigger
+      id: b1
+    - condition: state
+      entity_id: !input button_1_event
+      attribute: event_type
+      state: multi_press_2
+    sequence:
+    - action: light.turn_on
+      target: !input target_light
+      data:
+        color_temp_kelvin: '{{ [current - step_k, min_k] | max }}
+
+          '
+  - conditions:
+    - condition: trigger
+      id: b2
+    - condition: state
+      entity_id: !input button_2_event
+      attribute: event_type
+      state: multi_press_1
+    sequence:
+    - action: light.turn_on
+      target: !input target_light
+      data:
+        brightness_step_pct: '{{ 0 - brightness_step }}'
+  - conditions:
+    - condition: trigger
+      id: b2
+    - condition: state
+      entity_id: !input button_2_event
+      attribute: event_type
+      state: long_press
+    sequence:
+    - action: light.turn_off
+      target: !input target_light
+  - conditions:
+    - condition: trigger
+      id: b2
+    - condition: state
+      entity_id: !input button_2_event
+      attribute: event_type
+      state: multi_press_2
+    sequence:
+    - action: light.turn_on
+      target: !input target_light
+      data:
+        color_temp_kelvin: '{{ [current + step_k, max_k] | min }}'

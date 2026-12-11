@@ -1,0 +1,2 @@
+[filter "stripsqlpasswords"]
+	clean = sed -E '/\"password\"[[:space:]]*:/d'
