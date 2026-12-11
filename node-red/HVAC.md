@@ -36,7 +36,7 @@ Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. 
 ### Shared condition flags (used in room rules)
 
 - `homeOccupancy` = `zone.home`
-- `isFreeDay` = weekend (`Sat/Sun`); public holidays are not detected
+- `isFreeDay` = weekend (`Sat/Sun`) or `calendar.swieta_w_polsce == on`
 - `krystianChory` = `input_boolean.krystian_chory == on`
 - `weronikaChora` = `input_boolean.weronika_chora == on`
 - `goscie` = `input_boolean.goscie == on`
@@ -73,10 +73,7 @@ Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. 
 
 ### Derived windows
 - Morning prep: work day and `06:00-07:15`
-- School end time:
-	- Wednesday and Friday: `13:30`
-	- Other weekdays: `15:30`
-- School hours: work day, not sick, `07:15-schoolEnd`
+- Absence: `schedule.krystian_at_school == on`, except when sick or on a free day
 
 ### Comfort mode
 - `comfort + 1` during morning prep
@@ -87,10 +84,9 @@ Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. 
 
 ### Auto mode
 - `low` when nobody is home
-- `low` during school hours
+- `mid` when absent or the schedule is unavailable and someone is home
 - `comfort + 1` during morning prep
-- `comfort` on work-day evening `15:30-21:30`
-- `comfort` on free day `06:00-21:30`
+- `comfort` when not absent during `06:00-21:30`
 - Otherwise `mid`
 
 ---
@@ -99,7 +95,7 @@ Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. 
 
 ### Derived windows
 - Morning prep: work day and `06:00-07:15`
-- School hours: work day, not sick, `07:15-15:30`
+- Absence: `schedule.weronika_at_school == on`, except when sick or on a free day
 
 ### Comfort mode
 - `comfort + 1` during morning prep
@@ -110,11 +106,19 @@ Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. 
 
 ### Auto mode
 - `low` when nobody is home
-- `low` during school hours
+- `mid` when absent or the schedule is unavailable and someone is home
 - `comfort + 1` during morning prep
-- `comfort` on work-day evening `15:30-21:30`
-- `comfort` on free day `06:00-21:30`
+- `comfort` when not absent during `06:00-21:30`
 - Otherwise `mid`
+
+For both children's rooms, a schedule other than `on` or `off` is logged and treated as absence. For radiator preheating, the target calculator uses the schedule's `next_event` to predict its next transition within the preheat window. If an active schedule has no valid future `next_event`, it logs a warning and cannot preheat for that transition. Quarter-hour evaluation may start preheating up to 15 minutes later than the configured lead time.
+
+### Automatic radiator target offset
+
+- In winter, configured radiators receive `1°C` above the calculated target whenever the room target is in Auto mode; rooms without a mode selector use their automatic rules. This includes the low setback target.
+- The offset is applied after radiator preheating and is capped at the lowest configured radiator `max_temp` reported for the room and `max_target_temp`.
+- If an available radiator does not report `max_temp`, the offset is skipped for that room and a warning is logged.
+- AC setpoints, `var.target_temp_*`, and mode decisions continue to use the unadjusted room target. Comfort and Eco mode radiator targets are unchanged.
 
 ---
 
@@ -151,7 +155,7 @@ Run `node --test node-red/hvac_control_flow.test.cjs` from the repository root. 
 
 ### Auto mode
 - `comfort` for guests in `07:50-19:30`
-- `comfort` during work hours (`07:50-15:30`) on work days when someone is home
+- `comfort` during work hours (`07:30-15:30`) on work days when someone is home; with `radiator_preheat_minutes = 30`, the radiator receives `comfort` from `07:00` and the AC from `07:30`
 - `mid` for guests outside `07:50-19:30`
 - Otherwise `low`
 
@@ -200,7 +204,7 @@ Both season switches have only `summer` and `winter` outputs. Policies are group
 Canvas layout: configuration is topmost, temperature groups are above mode groups, and triggers and the resolver stay on the left. The delay executor sits outside the summer group beside its room policies (only the summer branch is wired to it); internal request persistence sits on the right at the resolver's row so the season-reset wire runs through the free corridor between the temperature and mode rows, and shared mode writers and the final filter sit to the right of both seasonal branches. This layout-only update changes no behavior or connections.
 
 - **SUMMER - TEMPERATURE**: `Calculate Summer Target` uses the configured global cooling target (currently `25°C`, default `24°C`). `Prepare Target Updates` writes only AC setpoints and the room's `var.target_temp_*` for rooms with AC; radiator setpoints are untouched. Radiator-only rooms bypass target writes but still proceed to mode evaluation.
-- **WINTER - TEMPERATURE**: `Calculate Winter Target` preserves the room rules above; `Prepare Target Updates` updates room target variables and configured radiator/AC setpoints. With `radiator_preheat_minutes > 0`, the calculator also evaluates the room rules that many minutes ahead; if that upcoming target is higher, only radiators receive it early (`radiator_target_temp`), while AC setpoints, `var.target_temp_*`, and mode decisions keep the current target. Targets are recalculated every 15 minutes, so with `30` pre-heat starts 15-30 minutes before the scheduled change.
+- **WINTER - TEMPERATURE**: `Calculate Winter Target` preserves the room rules above; `Prepare Target Updates` updates room target variables and configured radiator/AC setpoints. In Auto mode, radiators receive `1°C` above the calculated target, including the low setback; Comfort/Eco targets are unchanged. The offset is capped at the lowest configured radiator `max_temp` and `max_target_temp`. With `radiator_preheat_minutes > 0`, the calculator also evaluates the room rules that many minutes ahead; if that upcoming target is higher, only radiators receive it early (`radiator_target_temp`), while AC setpoints, `var.target_temp_*`, and mode decisions keep the current target. Targets are recalculated every quarter hour (`:00/:15/:30/:45`), so with `30` pre-heat starts exactly 30 minutes before a change on a quarter hour (e.g. Gabinet `07:30` -> radiator `07:00`) and 15-30 minutes before other changes.
 - **SUMMER - MODE**: `Calculate Summer AC Action` -> `AC Decision Ready?` -> `AC Room Route (Summer)` and room rules when needed -> shared `Apply AC Delay Thresholds` -> `Set AC HVAC Mode and Quiet`. Independently, `Summer Radiator Off` -> `Set Radiator HVAC Mode`, including radiator-only rooms and respecting `supports_off`.
 - **WINTER - MODE**: `Calculate Winter AC Action` -> shared `Set AC HVAC Mode and Quiet` retains AC heating boost; `Winter Radiator Heat` -> shared `Set Radiator HVAC Mode` keeps radiators in heat mode.
 
@@ -221,7 +225,9 @@ Canvas layout: configuration is topmost, temperature groups are above mode group
 - No action decision or device commands; devices are left as-is.
 
 ### Winter season
-- AC heating is allowed only when someone is home OR a sick override applies for personal rooms/salon; otherwise `off` and the heating latch is cleared
+- In Krystian's and Weronika's rooms, AC heating is `off` when nobody is home, the child is presumed absent by the schedule, or the schedule is unavailable, regardless of the temperature selector. Sick days and free days override an active schedule, but not an unavailable schedule. Radiators remain available.
+- For other rooms, AC heating is allowed when someone is home or a sick override applies to the salon.
+- When AC heating is not allowed, the action is `off` and the heating latch is cleared. Occupancy, sick-day, holiday, and schedule changes trigger recalculation.
 - Anti-short-cycling hysteresis uses a per-room latch in flow context: `ac_heating_active_<room>`
 	- Start `heat` when `target_temp - current_temp >= ac_heat_on_delta` (default `0.7°C`)
 	- When `target_temp > base_temp_comfort` (morning `comfort + 1` boost), the start deficit is `ac_heat_on_delta_boost` (default `1.0°C`)
@@ -233,10 +239,10 @@ Canvas layout: configuration is topmost, temperature groups are above mode group
 - Global rule for all AC rooms: if nobody is home -> `off`
 - Cooling demand uses the hysteresis thresholds below, then must pass the room window and delay gate
 - Room windows (implemented via `AC Room Route (Summer)` and per-room nodes):
-	- `gabinet`: Mon-Fri `07:50 <= time < 15:30`; no overheat override outside this window
-	- `sypialnia`: Mon-Fri `06:00-07:30`, Sat-Sun `07:30-08:30`, and every day `19:00-22:00`
-	- `krystiana`: all day when sick, all weekend, and whenever `schedule.krystian_at_school` is not active
-	- `weroniki`: all day when sick, all weekend, and whenever `schedule.weronika_at_school` is not active
+	- `gabinet`: Mon-Fri excluding public holidays `07:50 <= time < 15:30`; no overheat override outside this window
+	- `sypialnia`: Mon-Fri `06:00-07:30`, Sat-Sun and public holidays (`calendar.swieta_w_polsce` is `on`) `07:30-08:30`, and every day `19:00-22:00`
+	- `krystiana`: all day when sick, on weekends/public holidays, or whenever `schedule.krystian_at_school` is not active
+	- `weroniki`: all day when sick, on weekends/public holidays, or whenever `schedule.weronika_at_school` is not active
 	- `salon`: `08:00-22:00` when either child is sick or not in school; otherwise `16:00-22:00`
 
 ### Summer cooling delay (`Apply AC Delay Thresholds`)
@@ -325,7 +331,7 @@ Every route below enters `Resolve Operational Season`; none bypasses the shared 
 `Temperature Triggers` -> `Route Temperature Trigger Scope` -> shared resolver, with `section: temperature`:
 
 - `input_select.ogrzewanie_.*` -> the matching configured room; `krystian` normalizes to `krystiana`, `weronika` to `weroniki` (other current matches: `salon`, `sypialnia`, `gabinet`).
-- The flow does not read or subscribe to any `calendar.*` entities.
+- `calendar.swieta_w_polsce` -> all configured rooms, so winter targets are recalculated when the public-holiday calendar changes.
 - Unmatched selections/events are ignored.
 
 ### Scoped mode triggers
@@ -333,8 +339,8 @@ Every route below enters `Resolve Operational Season`; none bypasses the shared 
 `Mode Triggers (Targeted)` subscribes to both school schedules and the broad `^sensor\.` regex. `Route Mode Trigger Scope` filters events before the shared resolver, with `section: mode`:
 
 - The configured `outdoor_temp_sensor` (default `sensor.avg_temp_outdoor`) is checked **before** room-name matching and broadcasts to all configured rooms, even when its name is outside `sensor.avg_temp_*`.
-- `schedule.krystian_at_school` -> `krystiana` + `salon`.
-- `schedule.weronika_at_school` -> `weroniki` + `salon`.
+- `schedule.krystian_at_school` -> `krystiana` as a temperature request and `salon` as a mode request.
+- `schedule.weronika_at_school` -> `weroniki` as a temperature request and `salon` as a mode request.
 - `sensor.avg_temp_<room>` -> that configured room only.
 - Other `sensor.avg_temp_*` names broadcast to all configured rooms; unrelated sensors are ignored.
 - `Every 1 min (AC delay re-check)` -> `Route Active AC Delay Rooms` -> shared resolver emits only configured rooms with an active mapped `acCoolRequest*`; no active requests means no evaluation.

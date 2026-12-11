@@ -17,7 +17,6 @@
     "ac_heat_on_delta_boost": 1.0,
     "ac_heat_off_delta": 0,
     "radiator_preheat_minutes": 30,
-    "radiator_heating_offset": 2,
     "ac_delay_thresholds": [
       { "deficit": 1.0,  "delay_minutes": 0  },
       { "deficit": 0.5,  "delay_minutes": 10 },
@@ -26,132 +25,62 @@
   },
   "rooms": {
     "salon": {
-      "name": "Salon",
       "climate_entities": {
         "climate.klima_salon": {
-          "device_id": "ec470091a5400f476a850cc838f968c3",
-          "quiet_switch": "switch.klima_salon_quiet",
-          "hvac_mode": "heat_and_cool",
-          "supports_preset": false,
-          "supports_off": true,
-          "cool_schedule": {
-            "enabled": true,
-            "days": [0, 1, 2, 3, 4, 5, 6],
-            "start_time": "00:00:00",
-            "end_time": "23:59:59"
-          }
+          "quiet_switch": "switch.klima_salon_quiet"
         },
         "climate.grzejnik_salon_l": {
-          "supports_preset": true,
-          "supports_off": false,
-          "hvac_mode": "heat_only"
+          "supports_off": false
         },
         "climate.grzejnik_salon_r": {
-          "supports_preset": true,
-          "supports_off": false,
-          "hvac_mode": "heat_only"
+          "supports_off": false
         }
       }
     },
     "krystiana": {
-      "name": "Krystiana",
       "climate_entities": {
         "climate.klima_krystiana": {
-          "device_id": "8019f2daefd0efc64bb7cb5f40d749f4",
-          "quiet_switch": "switch.klima_krystiana_quiet",
-          "hvac_mode": "heat_and_cool",
-          "supports_preset": false,
-          "supports_off": true,
-          "cool_schedule": {
-            "enabled": true,
-            "days": [0, 1, 2, 3, 4, 5, 6],
-            "start_time": "00:00:00",
-            "end_time": "23:59:59"
-          }
+          "quiet_switch": "switch.klima_krystiana_quiet"
         },
         "climate.grzejnik_krystiana": {
-          "supports_preset": false,
-          "supports_off": true,
-          "hvac_mode": "heat_only"
+          "supports_off": true
         }
       }
     },
     "weroniki": {
-      "name": "Weroniki",
       "climate_entities": {
         "climate.klima_weroniki": {
-          "device_id": "02d4c5b41035fa51e8affafade690dcb",
-          "quiet_switch": "switch.klima_weroniki_quiet",
-          "hvac_mode": "heat_and_cool",
-          "supports_preset": false,
-          "supports_off": true,
-          "cool_schedule": {
-            "enabled": true,
-            "days": [0, 1, 2, 3, 4, 5, 6],
-            "start_time": "00:00:00",
-            "end_time": "23:59:59"
-          }
+          "quiet_switch": "switch.klima_weroniki_quiet"
         },
         "climate.grzejnik_weroniki": {
-          "supports_preset": true,
-          "supports_off": false,
-          "hvac_mode": "heat_only"
+          "supports_off": false
         }
       }
     },
     "sypialnia": {
-      "name": "Sypialnia",
       "climate_entities": {
         "climate.klima_sypialnia": {
-          "device_id": "3777de6e49d69864ead1e83f42f36729",
-          "quiet_switch": "switch.klima_sypialnia_quiet",
-          "hvac_mode": "heat_and_cool",
-          "supports_preset": false,
-          "supports_off": true,
-          "cool_schedule": {
-            "enabled": true,
-            "days": [0, 1, 2, 3, 4, 5, 6],
-            "start_time": "00:00:00",
-            "end_time": "23:59:59"
-          }
+          "quiet_switch": "switch.klima_sypialnia_quiet"
         },
         "climate.grzejnik_sypialnia": {
-          "supports_preset": true,
-          "supports_off": false,
-          "hvac_mode": "heat_only"
+          "supports_off": false
         }
       }
     },
     "gabinet": {
-      "name": "Gabinet",
       "climate_entities": {
         "climate.klima_gabinet": {
-          "device_id": "f5d0b05a9ab57b2f348ecd7417a3ce3f",
-          "quiet_switch": "switch.klima_gabinet_quiet",
-          "hvac_mode": "heat_and_cool",
-          "supports_preset": false,
-          "supports_off": true,
-          "cool_schedule": {
-            "enabled": true,
-            "days": [1, 2, 3, 4, 5],
-            "start_time": "07:50:00",
-            "end_time": "15:30:00"
-          }
+          "quiet_switch": "switch.klima_gabinet_quiet"
         },
         "climate.grzejnik_gabinet": {
-          "supports_preset": false,
-          "supports_off": true,
-          "hvac_mode": "heat_only"
+          "supports_off": true
         }
       }
     },
     "lazienka": {
-      "name": "Łazienka",
       "climate_entities": {
         "climate.grzejnik_lazienka": {
-          "supports_preset": false,
-          "supports_off": true,
-          "hvac_mode": "heat_only"
+          "supports_off": true
         }
       }
     }
