@@ -1,0 +1,281 @@
+{
+  "config": {
+    "abort": {
+      "reconfigure_successful": "Nazwa serwisu została zaktualizowana."
+    },
+    "error": {
+      "invalid_kod_pp": "Podaj prawidłowy kod punktu poboru (KodPP): 3-64 znaki (litery, cyfry, myślnik lub podkreślenie).",
+      "invalid_service_name": "Podaj nazwę serwisu o długości od 1 do 100 znaków.",
+      "kod_pp_already_configured": "Ten kod punktu poboru (KodPP) jest już skonfigurowany."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "service_name": "Nazwa serwisu"
+        },
+        "data_description": {
+          "service_name": "Wyświetlana nazwa serwisu (np. Licznik PGE)."
+        },
+        "description": "Zaktualizuj nazwę serwisu liczników energii.",
+        "title": "Zmień nazwę serwisu"
+      },
+      "user": {
+        "data": {
+          "kod_pp": "Kod Punktu Poboru (KodPP)",
+          "point_name": "Własna nazwa urządzenia (opcjonalnie)",
+          "service_name": "Nazwa serwisu"
+        },
+        "data_description": {
+          "kod_pp": "Dokładny identyfikator punktu poboru (np. 590543570400032537). Kolejne punkty KodPP możesz dodać później w ramach tego samego serwisu.",
+          "point_name": "Opcjonalna nazwa urządzenia. Domyślnie '{Nazwa serwisu} ({KodPP})'.",
+          "service_name": "Nazwa serwisu dostawcy energii (np. Licznik PGE)."
+        },
+        "description": "Skonfiguruj serwis licznika energii oraz pierwszy punkt poboru (KodPP). Po utworzeniu integracji możesz dodać więcej punktów KodPP.",
+        "title": "Konfiguracja Grid Energy Meter"
+      }
+    }
+  },
+  "options": {
+    "abort": {
+      "entry_not_loaded": "Wpis {entry_title} nie jest załadowany."
+    },
+    "error": {
+      "cannot_remove_last_point": "W serwisie musi pozostać co najmniej jeden punkt poboru (KodPP).",
+      "csv_file_too_large": "Plik CSV przekracza dopuszczalny rozmiar {max_mb} MB.",
+      "empty_csv_data": "Plik CSV nie zawiera wierszy danych dla punktu KodPP {expected_kod_pp}.",
+      "empty_csv_file": "Podany plik CSV jest pusty.",
+      "file_not_found": "Nie znaleziono pliku CSV: {file_path}",
+      "invalid_csv_date": "Nieprawidłowa data DataOdczytu '{date}' w linii {line}. Wymagany format YYYYMMDD.",
+      "invalid_csv_encoding": "Nieobsługiwana zawartość lub kodowanie pliku. Przyjmowany jest wyłącznie średnikowy plik CSV OSD/PGE z nagłówkiem '{expected_header}'.",
+      "invalid_csv_header": "Nieobsługiwany format pliku CSV. Przyjmowany jest WYŁĄCZNIE plik eksportu godzinowego OSD/PGE rozdzielany średnikami z nagłówkiem '{expected_header}'.",
+      "invalid_csv_number": "Nieprawidłowa wartość liczbowa '{value}' w kolumnie {column} (linia {line}). Wymagany zapis z przecinkiem dziesiętnym, np. ',550' lub '1,250'.",
+      "invalid_csv_row_length": "Nieprawidłowa liczba kolumn w linii {line}: oczekiwano {expected}, otrzymano {actual}.",
+      "invalid_file_extension": "Nieprawidłowy plik '{file_path}'. Przyjmowany jest wyłącznie plik .csv w obsługiwanym formacie godzinowym OSD/PGE ('{expected_header}').",
+      "invalid_kod_pp": "Podaj prawidłowy kod punktu poboru (KodPP): 3-64 znaki (litery, cyfry, myślnik lub podkreślenie).",
+      "kod_pp_already_configured": "Ten kod punktu poboru (KodPP) jest już skonfigurowany.",
+      "kod_pp_mismatch": "Plik CSV nie zawiera danych dla wybranego KodPP {expected_kod_pp} (znaleziono w pliku: {found_kod_pp}).",
+      "manual_reading_above_later": "Ręczny stan licznika ({new_value} kWh) nie może być wyższy niż późniejszy zapisany stan ({later_value} kWh z {later_time}).",
+      "manual_reading_below_previous": "Ręczny stan licznika ({new_value} kWh) nie może być niższy niż wcześniejszy zapisany stan ({previous_value} kWh z {previous_time}).",
+      "missing_energy_directions": "Plik CSV dla KodPP {expected_kod_pp} musi zawierać wiersze 'En.Czynna pobrana' i/lub 'En.Czynna oddana'.",
+      "missing_kod_pp": "Brak wartości KodPP w linii {line}.",
+      "missing_reading_values": "Podaj przynajmniej jedną wartość stanu licznika (energia pobrana lub wysłana).",
+      "naive_reading_time": "Podaj prawidłową datę i godzinę odczytu.",
+      "negative_energy_value": "Kierunek '{direction}' w dniu {date} ({column}) nie może zawierać wartości ujemnej ({value}).",
+      "negative_meter_reading": "Stan licznika nie może być ujemny.",
+      "unknown_metering_point": "Punkt poboru {kod_pp} nie jest skonfigurowany w tym serwisie.",
+      "unsupported_csv_direction": "Nieobsługiwany kierunek '{direction}' w linii {line}. Dozwolone: 'En.Czynna pobrana', 'En.Czynna oddana', 'En. Czynna zbilansowana'.",
+      "uploaded_file_not_found": "Sesja przesłanego pliku wygasła. Wybierz plik .csv ponownie."
+    },
+    "step": {
+      "add_point": {
+        "data": {
+          "kod_pp": "Kod Punktu Poboru (KodPP)",
+          "point_name": "Własna nazwa urządzenia (opcjonalnie)"
+        },
+        "data_description": {
+          "kod_pp": "Dokładny identyfikator punktu poboru (np. 590543570400032537).",
+          "point_name": "Opcjonalna nazwa urządzenia. Domyślnie '{Nazwa serwisu} ({KodPP})'."
+        },
+        "description": "Dodaj kolejny punkt poboru (KodPP) bezpośrednio w tym serwisie.",
+        "title": "Dodaj punkt poboru (KodPP)"
+      },
+      "import_csv": {
+        "data": {
+          "kod_pp": "Punkt poboru (KodPP)",
+          "uploaded_file_id": "Plik CSV OSD/PGE (.csv)"
+        },
+        "data_description": {
+          "kod_pp": "Docelowy punkt poboru (KodPP), do którego zostaną wczytane dane.",
+          "uploaded_file_id": "Wybierz plik .csv bezpośrednio z dysku swojego komputera."
+        },
+        "description": "Wgraj godzinowe dane energii do statystyk Recordera Home Assistant.\n\n**Przyjmowany jest WYŁĄCZNIE obsługiwany format:** średnikowy plik `.csv` z nagłówkiem `{expected_header}`, datami `YYYYMMDD`, przecinkiem dziesiętnym (np. `,550`) oraz kierunkami `En.Czynna pobrana` / `En.Czynna oddana` / `En. Czynna zbilansowana`.\n\nNakładające się importy bezpiecznie nadpisują wspólne godziny, a dane z CSV mają priorytet nad ręcznymi stanami licznika.",
+        "title": "Import pliku CSV (OSD/PGE)"
+      },
+      "init": {
+        "description": "Wybierz operację dla tego serwisu liczników energii.",
+        "menu_options": {
+          "add_point": "Dodaj punkt poboru (KodPP)",
+          "import_csv": "Importuj plik CSV (OSD/PGE)",
+          "manage_points": "Edytuj lub usuń punkt poboru (KodPP)",
+          "record_reading": "Podaj ręcznie stan licznika"
+        },
+        "title": "Operacje Grid Energy Meter"
+      },
+      "manage_points": {
+        "data": {
+          "kod_pp": "Punkt poboru (KodPP)",
+          "point_name": "Własna nazwa urządzenia (opcjonalnie)",
+          "remove_point": "Usuń ten punkt poboru"
+        },
+        "data_description": {
+          "kod_pp": "Wybierz punkt poboru (KodPP) do aktualizacji.",
+          "point_name": "Pozostaw puste, aby użyć domyślnej nazwy '{Nazwa serwisu} ({KodPP})'.",
+          "remove_point": "Usuwa wybrane urządzenie KodPP z tego serwisu."
+        },
+        "description": "Zmień wyświetlaną nazwę punktu poboru lub usuń dodatkowy punkt KodPP.",
+        "title": "Edytuj lub usuń punkt poboru"
+      },
+      "record_reading": {
+        "data": {
+          "exported_energy": "Stan licznika energii wysłanej",
+          "imported_energy": "Stan licznika energii pobranej",
+          "kod_pp": "Punkt poboru (KodPP)",
+          "reading_time": "Czas odczytu"
+        },
+        "data_description": {
+          "exported_energy": "Narastający stan licznika energii wysłanej do sieci (rejestr 2.8.0) w kWh.",
+          "imported_energy": "Narastający stan licznika energii pobranej z sieci (rejestr 1.8.0) w kWh.",
+          "kod_pp": "Docelowy punkt poboru (KodPP).",
+          "reading_time": "Data i godzina odczytu stanu licznika."
+        },
+        "description": "Wprowadź aktualny narastający stan licznika. Wczytanie późniejszego importu CSV za ten okres automatycznie zastąpi przyrosty ręczne danymi godzinowymi.",
+        "title": "Ręczne podanie stanu licznika"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "exported_energy": {
+        "name": "Energia wysłana"
+      },
+      "imported_energy": {
+        "name": "Energia pobrana"
+      },
+      "last_csv_import": {
+        "name": "Ostatni import CSV"
+      },
+      "latest_data_time": {
+        "name": "Czas najnowszego odczytu"
+      },
+      "net_balanced_energy": {
+        "name": "Energia zbilansowana netto"
+      }
+    }
+  },
+  "exceptions": {
+    "csv_file_too_large": {
+      "message": "Plik CSV przekracza dopuszczalny rozmiar {max_mb} MB."
+    },
+    "empty_csv_data": {
+      "message": "Plik CSV nie zawiera wierszy danych dla punktu KodPP {expected_kod_pp}."
+    },
+    "empty_csv_file": {
+      "message": "Podany plik CSV jest pusty."
+    },
+    "entry_not_loaded_for_device": {
+      "message": "Wpis konfiguracji dla punktu poboru {kod_pp} nie jest załadowany."
+    },
+    "file_not_allowed": {
+      "message": "Odczyt pliku '{file_path}' jest niedozwolony. Umieść plik .csv w katalogu /config (np. /config/www)."
+    },
+    "file_not_found": {
+      "message": "Nie znaleziono pliku CSV: {file_path}"
+    },
+    "invalid_csv_date": {
+      "message": "Nieprawidłowa data DataOdczytu '{date}' w linii {line}. Wymagany format YYYYMMDD."
+    },
+    "invalid_csv_encoding": {
+      "message": "Nieobsługiwana zawartość lub kodowanie pliku. Przyjmowany jest wyłącznie średnikowy plik CSV OSD/PGE z nagłówkiem '{expected_header}'."
+    },
+    "invalid_csv_header": {
+      "message": "Nieobsługiwany format pliku CSV. Przyjmowany jest WYŁĄCZNIE plik eksportu godzinowego OSD/PGE rozdzielany średnikami z nagłówkiem '{expected_header}'."
+    },
+    "invalid_csv_number": {
+      "message": "Nieprawidłowa wartość liczbowa '{value}' w kolumnie {column} (linia {line}). Wymagany zapis z przecinkiem dziesiętnym, np. ',550' lub '1,250'."
+    },
+    "invalid_csv_row_length": {
+      "message": "Nieprawidłowa liczba kolumn w linii {line}: oczekiwano {expected}, otrzymano {actual}."
+    },
+    "invalid_device": {
+      "message": "Wybrane urządzenie '{device_id}' nie należy do integracji Grid Energy Meter."
+    },
+    "invalid_file_extension": {
+      "message": "Nieprawidłowy plik '{file_path}'. Przyjmowany jest wyłącznie plik .csv w obsługiwanym formacie godzinowym OSD/PGE ('{expected_header}')."
+    },
+    "kod_pp_mismatch": {
+      "message": "Plik CSV nie zawiera danych dla wybranego KodPP {expected_kod_pp} (znaleziono w pliku: {found_kod_pp})."
+    },
+    "manual_reading_above_later": {
+      "message": "Ręczny stan licznika ({new_value} kWh) nie może być wyższy niż późniejszy zapisany stan ({later_value} kWh z {later_time})."
+    },
+    "manual_reading_below_previous": {
+      "message": "Ręczny stan licznika ({new_value} kWh) nie może być niższy niż wcześniejszy zapisany stan ({previous_value} kWh z {previous_time})."
+    },
+    "missing_energy_directions": {
+      "message": "Plik CSV dla KodPP {expected_kod_pp} musi zawierać wiersze 'En.Czynna pobrana' i/lub 'En.Czynna oddana'."
+    },
+    "missing_kod_pp": {
+      "message": "Brak wartości KodPP w linii {line}."
+    },
+    "missing_reading_values": {
+      "message": "Podaj przynajmniej jedną wartość stanu licznika (energia pobrana lub wysłana)."
+    },
+    "naive_reading_time": {
+      "message": "Czas odczytu musi zawierać prawidłową strefę czasową."
+    },
+    "negative_energy_value": {
+      "message": "Kierunek '{direction}' w dniu {date} ({column}) nie może zawierać wartości ujemnej ({value})."
+    },
+    "negative_meter_reading": {
+      "message": "Stan licznika nie może być ujemny."
+    },
+    "provide_exactly_one_csv_source": {
+      "message": "Podaj dokładnie jedno źródło CSV: przesłany plik z komputera, ścieżkę pliku na serwerze lub wklejoną treść CSV."
+    },
+    "unknown_metering_point": {
+      "message": "Punkt poboru {kod_pp} nie jest skonfigurowany w tym serwisie."
+    },
+    "unsupported_csv_direction": {
+      "message": "Nieobsługiwany kierunek '{direction}' w linii {line}. Dozwolone: 'En.Czynna pobrana', 'En.Czynna oddana', 'En. Czynna zbilansowana'."
+    },
+    "uploaded_file_not_found": {
+      "message": "Przesłany plik '{file_id}' nie został znaleziony lub wygasł. Wybierz plik .csv ponownie."
+    }
+  },
+  "services": {
+    "import_csv": {
+      "description": "Importuje godzinowe dane energii z pliku CSV dla wybranego urządzenia KodPP do statystyk Recordera Home Assistant. UWAGA: przyjmowany jest WYŁĄCZNIE plik .csv w obsługiwanym formacie godzinowym OSD/PGE rozdzielanym średnikami ('KodPP;DataOdczytu;Kierunek;H01;...;H24', data YYYYMMDD, przecinek dziesiętny np. ',550', kierunki 'En.Czynna pobrana' / 'En.Czynna oddana' / 'En. Czynna zbilansowana'). Nakładające się importy bezpiecznie nadpisują wspólne godziny, a dane z importu CSV mają zawsze priorytet nad ręcznymi stanami licznika w tym samym okresie.",
+      "fields": {
+        "csv_content": {
+          "description": "Opcjonalnie wklejona bezpośrednio zawartość pliku CSV. Wymagany identyczny format 'KodPP;DataOdczytu;Kierunek;H01;...;H24'.",
+          "name": "Treść pliku CSV (alternatywnie)"
+        },
+        "device_id": {
+          "description": "Docelowe urządzenie punktu poboru (KodPP). Plik CSV musi zawierać wiersze dla tego KodPP.",
+          "name": "Punkt poboru (KodPP)"
+        },
+        "file_path": {
+          "description": "Opcjonalna ścieżka do pliku .csv na serwerze w katalogu /config (np. /config/www/eksport.csv). Przyjmowany jest WYŁĄCZNIE format 'KodPP;DataOdczytu;Kierunek;H01;...;H24'.",
+          "name": "Ścieżka pliku CSV na serwerze (alternatywnie)"
+        },
+        "uploaded_file_id": {
+          "description": "Wybierz i prześlij plik .csv bezpośrednio z dysku swojego komputera. Przyjmowany jest WYŁĄCZNIE format 'KodPP;DataOdczytu;Kierunek;H01;...;H24'.",
+          "name": "Wgraj plik CSV z komputera"
+        }
+      },
+      "name": "Import pliku CSV (OSD/PGE)"
+    },
+    "record_reading": {
+      "description": "Ręcznie zapisuje aktualny narastający stan licznika energii pobranej i/lub wysłanej (w kWh) wraz z czasem odczytu dla wybranego urządzenia KodPP. Wczytanie późniejszego importu CSV obejmującego ten okres automatycznie zastąpi ręczne przyrosty dokładnymi danymi godzinowymi z importu.",
+      "fields": {
+        "device_id": {
+          "description": "Docelowe urządzenie punktu poboru (KodPP).",
+          "name": "Punkt poboru (KodPP)"
+        },
+        "exported_energy": {
+          "description": "Narastający stan licznika energii wysłanej do sieci (rejestr 2.8.0) w kWh.",
+          "name": "Stan licznika energii wysłanej"
+        },
+        "imported_energy": {
+          "description": "Narastający stan licznika energii pobranej z sieci (rejestr 1.8.0) w kWh.",
+          "name": "Stan licznika energii pobranej"
+        },
+        "reading_time": {
+          "description": "Data i godzina wykonania odczytu licznika.",
+          "name": "Czas odczytu"
+        }
+      },
+      "name": "Ręczne podanie stanu licznika"
+    }
+  }
+}

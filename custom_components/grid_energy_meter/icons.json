@@ -1,0 +1,29 @@
+{
+  "entity": {
+    "sensor": {
+      "imported_energy": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "exported_energy": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "net_balanced_energy": {
+        "default": "mdi:scale-balance"
+      },
+      "latest_data_time": {
+        "default": "mdi:clock-check-outline"
+      },
+      "last_csv_import": {
+        "default": "mdi:file-delimited-outline"
+      }
+    }
+  },
+  "services": {
+    "record_reading": {
+      "service": "mdi:counter"
+    },
+    "import_csv": {
+      "service": "mdi:file-import-outline"
+    }
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "config": {
+    "abort": {
+      "reconfigure_successful": "The service name was updated successfully."
+    },
+    "error": {
+      "invalid_kod_pp": "Enter a valid metering point code (KodPP) using 3-64 letters, digits, hyphens, or underscores.",
+      "invalid_service_name": "Enter a service name between 1 and 100 characters.",
+      "kod_pp_already_configured": "This metering point code (KodPP) is already configured."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "service_name": "Service name"
+        },
+        "data_description": {
+          "service_name": "Display name for this utility service (for example, Licznik PGE)."
+        },
+        "description": "Update the display name of this energy meter service.",
+        "title": "Update service name"
+      },
+      "user": {
+        "data": {
+          "kod_pp": "Metering point code (KodPP)",
+          "point_name": "Metering point label (optional)",
+          "service_name": "Service name"
+        },
+        "data_description": {
+          "kod_pp": "Exact metering point identifier (for example, 590543570400032537). Additional KodPP points can be added later under this service.",
+          "point_name": "Optional custom device name. Defaults to '{Service name} ({KodPP})'.",
+          "service_name": "Name of the utility service (for example, Licznik PGE)."
+        },
+        "description": "Configure an energy utility service and its first metering point (KodPP). You can add more KodPP metering points to the same service after setup.",
+        "title": "Set up Grid Energy Meter"
+      }
+    }
+  },
+  "options": {
+    "abort": {
+      "entry_not_loaded": "{entry_title} is not loaded."
+    },
+    "error": {
+      "cannot_remove_last_point": "At least one metering point (KodPP) must remain in this service.",
+      "csv_file_too_large": "The CSV file exceeds the {max_mb} MB size limit.",
+      "empty_csv_data": "The CSV file contains no data rows for KodPP {expected_kod_pp}.",
+      "empty_csv_file": "The provided CSV file is empty.",
+      "file_not_found": "CSV file not found: {file_path}",
+      "invalid_csv_date": "Invalid DataOdczytu value '{date}' on line {line}. Expected YYYYMMDD.",
+      "invalid_csv_encoding": "Unsupported file content or text encoding. Only semicolon-separated OSD/PGE CSV files with header '{expected_header}' are accepted.",
+      "invalid_csv_header": "Unsupported CSV format. Only semicolon-separated OSD/PGE hourly CSV exports with header '{expected_header}' are accepted.",
+      "invalid_csv_number": "Invalid decimal value '{value}' in column {column} on line {line} (comma decimal format expected, e.g. ',550' or '1,250').",
+      "invalid_csv_row_length": "Invalid column count on line {line}: expected {expected} semicolon-separated columns, got {actual}.",
+      "invalid_file_extension": "Invalid file '{file_path}'. Only .csv files in the supported OSD/PGE hourly export format ('{expected_header}') are accepted.",
+      "invalid_kod_pp": "Enter a valid metering point code (KodPP) using 3-64 letters, digits, hyphens, or underscores.",
+      "kod_pp_already_configured": "This metering point code (KodPP) is already configured.",
+      "kod_pp_mismatch": "CSV file does not contain rows for selected KodPP {expected_kod_pp} (found: {found_kod_pp}).",
+      "manual_reading_above_later": "Manual reading ({new_value} kWh) cannot exceed a later manual reading ({later_value} kWh at {later_time}).",
+      "manual_reading_below_previous": "Manual reading ({new_value} kWh) cannot be lower than an earlier manual reading ({previous_value} kWh at {previous_time}).",
+      "missing_energy_directions": "CSV file for KodPP {expected_kod_pp} must contain 'En.Czynna pobrana' and/or 'En.Czynna oddana' rows.",
+      "missing_kod_pp": "Missing KodPP value on line {line}.",
+      "missing_reading_values": "Provide at least one meter reading value (imported or exported energy).",
+      "naive_reading_time": "Enter a valid reading date and time.",
+      "negative_energy_value": "Direction '{direction}' on {date} ({column}) cannot contain a negative energy value ({value}).",
+      "negative_meter_reading": "Meter reading values must be non-negative numbers.",
+      "unknown_metering_point": "Metering point {kod_pp} is not configured in this service.",
+      "unsupported_csv_direction": "Unsupported Kierunek '{direction}' on line {line}. Expected 'En.Czynna pobrana', 'En.Czynna oddana', or 'En. Czynna zbilansowana'.",
+      "uploaded_file_not_found": "Uploaded file session expired. Select the .csv file again."
+    },
+    "step": {
+      "add_point": {
+        "data": {
+          "kod_pp": "Metering point code (KodPP)",
+          "point_name": "Metering point label (optional)"
+        },
+        "data_description": {
+          "kod_pp": "Exact metering point identifier (for example, 590543570400032537).",
+          "point_name": "Optional custom device name. Defaults to '{Service name} ({KodPP})'."
+        },
+        "description": "Add another metering point (KodPP) device directly under this service.",
+        "title": "Add metering point (KodPP)"
+      },
+      "import_csv": {
+        "data": {
+          "kod_pp": "Metering point (KodPP)",
+          "uploaded_file_id": "OSD/PGE CSV file (.csv)"
+        },
+        "data_description": {
+          "kod_pp": "Target metering point (KodPP) to import data into.",
+          "uploaded_file_id": "Select a .csv file directly from your computer."
+        },
+        "description": "Upload hourly energy data into Home Assistant Recorder statistics.\n\n**Supported format only:** semicolon-separated `.csv` with header `{expected_header}`, `YYYYMMDD` dates, comma decimals (e.g. `,550`), and directions `En.Czynna pobrana` / `En.Czynna oddana` / `En. Czynna zbilansowana`.\n\nOverlapping CSV imports safely update overlapping hours, and imported CSV hours always take priority over manual meter readings.",
+        "title": "Import OSD/PGE CSV file"
+      },
+      "init": {
+        "description": "Choose an action for this energy meter service.",
+        "menu_options": {
+          "add_point": "Add metering point (KodPP)",
+          "import_csv": "Import OSD/PGE CSV file",
+          "manage_points": "Edit or remove metering point (KodPP)",
+          "record_reading": "Record manual meter reading"
+        },
+        "title": "Grid Energy Meter actions"
+      },
+      "manage_points": {
+        "data": {
+          "kod_pp": "Metering point (KodPP)",
+          "point_name": "Metering point label (optional)",
+          "remove_point": "Remove this metering point"
+        },
+        "data_description": {
+          "kod_pp": "Select which metering point (KodPP) to update.",
+          "point_name": "Leave empty to use default '{Service name} ({KodPP})'.",
+          "remove_point": "Remove the selected KodPP device from this service."
+        },
+        "description": "Update the display label of a metering point or remove an extra KodPP device.",
+        "title": "Edit or remove metering point"
+      },
+      "record_reading": {
+        "data": {
+          "exported_energy": "Exported energy meter state",
+          "imported_energy": "Imported energy meter state",
+          "kod_pp": "Metering point (KodPP)",
+          "reading_time": "Reading timestamp"
+        },
+        "data_description": {
+          "exported_energy": "Cumulative meter reading for energy exported to the grid (register 2.8.0) in kWh.",
+          "imported_energy": "Cumulative meter reading for energy imported from the grid (register 1.8.0) in kWh.",
+          "kod_pp": "Target metering point (KodPP).",
+          "reading_time": "Date and time when the meter reading was taken."
+        },
+        "description": "Enter the current cumulative meter reading. If you later import a CSV covering this period, the hourly CSV data will automatically take priority.",
+        "title": "Record manual meter reading"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "exported_energy": {
+        "name": "Exported energy"
+      },
+      "imported_energy": {
+        "name": "Imported energy"
+      },
+      "last_csv_import": {
+        "name": "Last CSV import"
+      },
+      "latest_data_time": {
+        "name": "Latest reading timestamp"
+      },
+      "net_balanced_energy": {
+        "name": "Net balanced energy"
+      }
+    }
+  },
+  "exceptions": {
+    "csv_file_too_large": {
+      "message": "The CSV file exceeds the {max_mb} MB size limit."
+    },
+    "empty_csv_data": {
+      "message": "The CSV file contains no data rows for KodPP {expected_kod_pp}."
+    },
+    "empty_csv_file": {
+      "message": "The provided CSV file is empty."
+    },
+    "entry_not_loaded_for_device": {
+      "message": "The configuration entry for metering point {kod_pp} is not loaded."
+    },
+    "file_not_allowed": {
+      "message": "Reading '{file_path}' is not permitted. Place the .csv file inside /config (for example, /config/www)."
+    },
+    "file_not_found": {
+      "message": "CSV file not found: {file_path}"
+    },
+    "invalid_csv_date": {
+      "message": "Invalid DataOdczytu value '{date}' on line {line}. Expected YYYYMMDD."
+    },
+    "invalid_csv_encoding": {
+      "message": "Unsupported file content or text encoding. Only semicolon-separated OSD/PGE CSV files with header '{expected_header}' are accepted."
+    },
+    "invalid_csv_header": {
+      "message": "Unsupported CSV format. Only semicolon-separated OSD/PGE hourly CSV exports with header '{expected_header}' are accepted."
+    },
+    "invalid_csv_number": {
+      "message": "Invalid decimal value '{value}' in column {column} on line {line} (comma decimal format expected, e.g. ',550' or '1,250')."
+    },
+    "invalid_csv_row_length": {
+      "message": "Invalid column count on line {line}: expected {expected} semicolon-separated columns, got {actual}."
+    },
+    "invalid_device": {
+      "message": "Selected device '{device_id}' is not a valid Grid Energy Meter metering point."
+    },
+    "invalid_file_extension": {
+      "message": "Invalid file '{file_path}'. Only .csv files in the supported OSD/PGE hourly export format ('{expected_header}') are accepted."
+    },
+    "kod_pp_mismatch": {
+      "message": "CSV file does not contain rows for selected KodPP {expected_kod_pp} (found: {found_kod_pp})."
+    },
+    "manual_reading_above_later": {
+      "message": "Manual reading ({new_value} kWh) cannot exceed a later manual reading ({later_value} kWh at {later_time})."
+    },
+    "manual_reading_below_previous": {
+      "message": "Manual reading ({new_value} kWh) cannot be lower than an earlier manual reading ({previous_value} kWh at {previous_time})."
+    },
+    "missing_energy_directions": {
+      "message": "CSV file for KodPP {expected_kod_pp} must contain 'En.Czynna pobrana' and/or 'En.Czynna oddana' rows."
+    },
+    "missing_kod_pp": {
+      "message": "Missing KodPP value on line {line}."
+    },
+    "missing_reading_values": {
+      "message": "Provide at least one meter reading value (imported_energy or exported_energy)."
+    },
+    "naive_reading_time": {
+      "message": "Reading timestamp must include a valid timezone."
+    },
+    "negative_energy_value": {
+      "message": "Direction '{direction}' on {date} ({column}) cannot contain a negative energy value ({value})."
+    },
+    "negative_meter_reading": {
+      "message": "Meter reading values must be non-negative numbers."
+    },
+    "provide_exactly_one_csv_source": {
+      "message": "Provide exactly one CSV source: uploaded_file_id, file_path, or csv_content."
+    },
+    "unknown_metering_point": {
+      "message": "Metering point {kod_pp} is not configured in this service."
+    },
+    "unsupported_csv_direction": {
+      "message": "Unsupported Kierunek '{direction}' on line {line}. Expected 'En.Czynna pobrana', 'En.Czynna oddana', or 'En. Czynna zbilansowana'."
+    },
+    "uploaded_file_not_found": {
+      "message": "Uploaded file '{file_id}' was not found or expired. Upload the .csv file again."
+    }
+  },
+  "services": {
+    "import_csv": {
+      "description": "Import hourly energy profiles for a KodPP device into Home Assistant Recorder statistics. IMPORTANT: ONLY semicolon-separated OSD/PGE hourly .csv files with header 'KodPP;DataOdczytu;Kierunek;H01;...;H24', YYYYMMDD dates, comma decimals (e.g. ',550'), and directions 'En.Czynna pobrana' / 'En.Czynna oddana' / 'En. Czynna zbilansowana' are accepted. Overlapping CSV imports safely update overlapping hours, and imported CSV hours always take priority over manual readings in covered periods.",
+      "fields": {
+        "csv_content": {
+          "description": "Optional raw CSV text pasted directly (use instead of File upload / File path). Must strictly follow the semicolon-separated 'KodPP;DataOdczytu;Kierunek;H01;...;H24' format.",
+          "name": "CSV content (optional alternative)"
+        },
+        "device_id": {
+          "description": "Target metering point (KodPP) device. The CSV file must contain rows matching this device's KodPP.",
+          "name": "Metering point (KodPP)"
+        },
+        "file_path": {
+          "description": "Optional path to a .csv file inside /config (for example, /config/www/export.csv). ONLY the semicolon-separated 'KodPP;DataOdczytu;Kierunek;H01;...;H24' format is accepted.",
+          "name": "CSV file path on server (optional alternative)"
+        },
+        "uploaded_file_id": {
+          "description": "Select and upload a .csv file directly from your computer. ONLY the semicolon-separated 'KodPP;DataOdczytu;Kierunek;H01;...;H24' format is accepted.",
+          "name": "Upload CSV file from computer"
+        }
+      },
+      "name": "Import OSD/PGE CSV file"
+    },
+    "record_reading": {
+      "description": "Manually record the cumulative meter register state (imported and/or exported energy in kWh) and reading timestamp for a KodPP device. If a CSV export covering that period is imported later, the CSV hourly data automatically takes priority.",
+      "fields": {
+        "device_id": {
+          "description": "Target metering point (KodPP) device.",
+          "name": "Metering point (KodPP)"
+        },
+        "exported_energy": {
+          "description": "Cumulative meter reading for energy exported to the grid (register 2.8.0) in kWh.",
+          "name": "Exported energy meter state"
+        },
+        "imported_energy": {
+          "description": "Cumulative meter reading for energy imported from the grid (register 1.8.0) in kWh.",
+          "name": "Imported energy meter state"
+        },
+        "reading_time": {
+          "description": "Exact date and time when the meter state was read.",
+          "name": "Reading timestamp"
+        }
+      },
+      "name": "Record manual meter reading"
+    }
+  }
+}

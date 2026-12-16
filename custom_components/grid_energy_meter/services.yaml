@@ -1,0 +1,47 @@
+record_reading:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: grid_energy_meter
+    reading_time:
+      required: true
+      selector:
+        datetime:
+    imported_energy:
+      example: 12964.5
+      selector:
+        number:
+          min: 0
+          step: 0.001
+          mode: box
+          unit_of_measurement: kWh
+    exported_energy:
+      example: 11649.3
+      selector:
+        number:
+          min: 0
+          step: 0.001
+          mode: box
+          unit_of_measurement: kWh
+
+import_csv:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: grid_energy_meter
+    uploaded_file_id:
+      selector:
+        file:
+          accept: ".csv,text/csv"
+    file_path:
+      example: /config/www/20261215_590543570400032537.csv
+      selector:
+        text:
+    csv_content:
+      selector:
+        text:
+          multiline: true
