@@ -1,8 +1,8 @@
 {
   "domain": "grid_energy_meter",
   "name": "Grid Energy Meter",
-  "codeowners": ["@Santanachia"],
   "categories": ["energy.meters_monitoring"],
+  "codeowners": ["@Santanachia"],
   "config_flow": true,
   "dependencies": ["file_upload", "recorder"],
   "documentation": "https://github.com/Santanachia/home-assistant-grid-energy-meter",

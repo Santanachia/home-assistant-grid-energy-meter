@@ -27,7 +27,7 @@
         },
         "data_description": {
           "kod_pp": "Exact metering point identifier (for example, 590543570400032537). Additional KodPP points can be added later under this service.",
-          "point_name": "Optional custom device name. Defaults to '{Service name} ({KodPP})'.",
+          "point_name": "Optional custom device name. Defaults to the service name followed by the KodPP in parentheses.",
           "service_name": "Name of the utility service (for example, Licznik PGE)."
         },
         "description": "Configure an energy utility service and its first metering point (KodPP). You can add more KodPP metering points to the same service after setup.",
@@ -45,12 +45,12 @@
       "empty_csv_data": "The CSV file contains no data rows for KodPP {expected_kod_pp}.",
       "empty_csv_file": "The provided CSV file is empty.",
       "file_not_found": "CSV file not found: {file_path}",
-      "invalid_csv_date": "Invalid DataOdczytu value '{date}' on line {line}. Expected YYYYMMDD.",
-      "invalid_csv_encoding": "Unsupported file content or text encoding. Only semicolon-separated OSD/PGE CSV files with header '{expected_header}' are accepted.",
-      "invalid_csv_header": "Unsupported CSV format. Only semicolon-separated OSD/PGE hourly CSV exports with header '{expected_header}' are accepted.",
-      "invalid_csv_number": "Invalid decimal value '{value}' in column {column} on line {line} (comma decimal format expected, e.g. ',550' or '1,250').",
+      "invalid_csv_date": "Invalid DataOdczytu value {date} on line {line}. Expected YYYYMMDD.",
+      "invalid_csv_encoding": "Unsupported file content or text encoding. Only semicolon-separated OSD/PGE CSV files with header {expected_header} are accepted.",
+      "invalid_csv_header": "Unsupported CSV format. Only semicolon-separated OSD/PGE hourly CSV exports with header {expected_header} are accepted.",
+      "invalid_csv_number": "Invalid decimal value {value} in column {column} on line {line} (comma decimal format expected, e.g. ',550' or '1,250').",
       "invalid_csv_row_length": "Invalid column count on line {line}: expected {expected} semicolon-separated columns, got {actual}.",
-      "invalid_file_extension": "Invalid file '{file_path}'. Only .csv files in the supported OSD/PGE hourly export format ('{expected_header}') are accepted.",
+      "invalid_file_extension": "Invalid file {file_path}. Only .csv files in the supported OSD/PGE hourly export format ({expected_header}) are accepted.",
       "invalid_kod_pp": "Enter a valid metering point code (KodPP) using 3-64 letters, digits, hyphens, or underscores.",
       "kod_pp_already_configured": "This metering point code (KodPP) is already configured.",
       "kod_pp_mismatch": "CSV file does not contain rows for selected KodPP {expected_kod_pp} (found: {found_kod_pp}).",
@@ -60,10 +60,10 @@
       "missing_kod_pp": "Missing KodPP value on line {line}.",
       "missing_reading_values": "Provide at least one meter reading value (imported or exported energy).",
       "naive_reading_time": "Enter a valid reading date and time.",
-      "negative_energy_value": "Direction '{direction}' on {date} ({column}) cannot contain a negative energy value ({value}).",
+      "negative_energy_value": "Direction {direction} on {date} ({column}) cannot contain a negative energy value ({value}).",
       "negative_meter_reading": "Meter reading values must be non-negative numbers.",
       "unknown_metering_point": "Metering point {kod_pp} is not configured in this service.",
-      "unsupported_csv_direction": "Unsupported Kierunek '{direction}' on line {line}. Expected 'En.Czynna pobrana', 'En.Czynna oddana', or 'En. Czynna zbilansowana'.",
+      "unsupported_csv_direction": "Unsupported Kierunek {direction} on line {line}. Expected 'En.Czynna pobrana', 'En.Czynna oddana', or 'En. Czynna zbilansowana'.",
       "uploaded_file_not_found": "Uploaded file session expired. Select the .csv file again."
     },
     "step": {
@@ -74,7 +74,7 @@
         },
         "data_description": {
           "kod_pp": "Exact metering point identifier (for example, 590543570400032537).",
-          "point_name": "Optional custom device name. Defaults to '{Service name} ({KodPP})'."
+          "point_name": "Optional custom device name. Defaults to the service name followed by the KodPP in parentheses."
         },
         "description": "Add another metering point (KodPP) device directly under this service.",
         "title": "Add metering point (KodPP)"
@@ -109,7 +109,7 @@
         },
         "data_description": {
           "kod_pp": "Select which metering point (KodPP) to update.",
-          "point_name": "Leave empty to use default '{Service name} ({KodPP})'.",
+          "point_name": "Leave empty to use the service name followed by the KodPP in parentheses.",
           "remove_point": "Remove the selected KodPP device from this service."
         },
         "description": "Update the display label of a metering point or remove an extra KodPP device.",
@@ -166,31 +166,31 @@
       "message": "The configuration entry for metering point {kod_pp} is not loaded."
     },
     "file_not_allowed": {
-      "message": "Reading '{file_path}' is not permitted. Place the .csv file inside /config (for example, /config/www)."
+      "message": "Reading {file_path} is not permitted. Place the .csv file inside /config (for example, /config/www)."
     },
     "file_not_found": {
       "message": "CSV file not found: {file_path}"
     },
     "invalid_csv_date": {
-      "message": "Invalid DataOdczytu value '{date}' on line {line}. Expected YYYYMMDD."
+      "message": "Invalid DataOdczytu value {date} on line {line}. Expected YYYYMMDD."
     },
     "invalid_csv_encoding": {
-      "message": "Unsupported file content or text encoding. Only semicolon-separated OSD/PGE CSV files with header '{expected_header}' are accepted."
+      "message": "Unsupported file content or text encoding. Only semicolon-separated OSD/PGE CSV files with header {expected_header} are accepted."
     },
     "invalid_csv_header": {
-      "message": "Unsupported CSV format. Only semicolon-separated OSD/PGE hourly CSV exports with header '{expected_header}' are accepted."
+      "message": "Unsupported CSV format. Only semicolon-separated OSD/PGE hourly CSV exports with header {expected_header} are accepted."
     },
     "invalid_csv_number": {
-      "message": "Invalid decimal value '{value}' in column {column} on line {line} (comma decimal format expected, e.g. ',550' or '1,250')."
+      "message": "Invalid decimal value {value} in column {column} on line {line} (comma decimal format expected, e.g. ',550' or '1,250')."
     },
     "invalid_csv_row_length": {
       "message": "Invalid column count on line {line}: expected {expected} semicolon-separated columns, got {actual}."
     },
     "invalid_device": {
-      "message": "Selected device '{device_id}' is not a valid Grid Energy Meter metering point."
+      "message": "Selected device {device_id} is not a valid Grid Energy Meter metering point."
     },
     "invalid_file_extension": {
-      "message": "Invalid file '{file_path}'. Only .csv files in the supported OSD/PGE hourly export format ('{expected_header}') are accepted."
+      "message": "Invalid file {file_path}. Only .csv files in the supported OSD/PGE hourly export format ({expected_header}) are accepted."
     },
     "kod_pp_mismatch": {
       "message": "CSV file does not contain rows for selected KodPP {expected_kod_pp} (found: {found_kod_pp})."
@@ -214,7 +214,7 @@
       "message": "Reading timestamp must include a valid timezone."
     },
     "negative_energy_value": {
-      "message": "Direction '{direction}' on {date} ({column}) cannot contain a negative energy value ({value})."
+      "message": "Direction {direction} on {date} ({column}) cannot contain a negative energy value ({value})."
     },
     "negative_meter_reading": {
       "message": "Meter reading values must be non-negative numbers."
@@ -226,10 +226,10 @@
       "message": "Metering point {kod_pp} is not configured in this service."
     },
     "unsupported_csv_direction": {
-      "message": "Unsupported Kierunek '{direction}' on line {line}. Expected 'En.Czynna pobrana', 'En.Czynna oddana', or 'En. Czynna zbilansowana'."
+      "message": "Unsupported Kierunek {direction} on line {line}. Expected 'En.Czynna pobrana', 'En.Czynna oddana', or 'En. Czynna zbilansowana'."
     },
     "uploaded_file_not_found": {
-      "message": "Uploaded file '{file_id}' was not found or expired. Upload the .csv file again."
+      "message": "Uploaded file {file_id} was not found or expired. Upload the .csv file again."
     }
   },
   "services": {
