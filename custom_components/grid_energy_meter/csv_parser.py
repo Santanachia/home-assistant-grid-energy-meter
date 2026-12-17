@@ -112,23 +112,13 @@ def _normalize_direction(raw_direction: str, line_number: int) -> str:
 def _parse_polish_decimal(
     raw_value: str,
     *,
-    allow_empty_zero: bool,
     line_number: int,
     column_name: str,
 ) -> float:
-    """Parse a comma-decimal number such as ',550', '1,450', or '-,060'."""
+    """Parse an hourly comma-decimal value, treating empty cells as zero."""
     cleaned = raw_value.strip()
     if not cleaned:
-        if allow_empty_zero:
-            return 0.0
-        raise CsvFormatError(
-            "invalid_csv_number",
-            {
-                "value": "<empty>",
-                "column": column_name,
-                "line": str(line_number),
-            },
-        )
+        return 0.0
 
     if not _DECIMAL_PATTERN.match(cleaned):
         raise CsvFormatError(
@@ -190,13 +180,8 @@ def _map_day_hours_to_utc(
 
     values: dict[str, float] = {}
     for col_name, raw_val in zip(hour_columns, raw_cells, strict=True):
-        is_optional_dst_slot = (
-            (real_hours == 23 and col_name in ("H02", "H02A", "H03", "H25"))
-            or (real_hours == 24 and col_name in ("H02A", "H25"))
-        )
         parsed_val = _parse_polish_decimal(
             raw_val,
-            allow_empty_zero=is_optional_dst_slot,
             line_number=line_number,
             column_name=col_name,
         )
